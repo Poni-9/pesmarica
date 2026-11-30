@@ -19,6 +19,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node tests/piano.cjs
       - run: node tests/jazz.cjs
+      - run: node tests/zbor.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

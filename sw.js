@@ -1,5 +1,5 @@
 // Pesmarica: service worker, da aplikacija deluje brez interneta.
-const CACHE = 'pesmarica-v20-jazz';
+const CACHE = 'pesmarica-v21-zbor-glasovi';
 const STATIC = 'pesmarica-static'; // pisave in knjižnice: ostanejo med posodobitvami
 const CORE = ['./', './index.html', './piano.js', './jazz.js', './manifest.webmanifest', './pdf.min.js', './pdf.worker.min.js', './pdf-lib.min.js', './icon-192.png', './icon-512.png'];
 
