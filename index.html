@@ -1739,7 +1739,7 @@ function parseMusicXml(text) {
             const tieT = [...el.querySelectorAll(':scope > tie')].map(t => t.getAttribute('type'));
             const tk = pi + '|' + staff + '|' + midi;
             if (tieT.includes('stop') && ties.has(tk)) { const e0 = ties.get(tk); e0[1] = start + dur - e0[0]; if (!tieT.includes('start')) ties.delete(tk); }
-            else { const e = [start, dur, midi, pi * 10 + staff * 3 + voice]; ev.push(e); if (tieT.includes('start')) ties.set(tk, e); }
+            else { const e = [start, dur, midi, pi * 100 + staff * 10 + voice]; ev.push(e); if (tieT.includes('start')) ties.set(tk, e); }
           }
           if (!isChord) { cur += dur; maxPos = Math.max(maxPos, cur); }
         }
@@ -1749,6 +1749,12 @@ function parseMusicXml(text) {
     total = Math.max(total, pos);
   });
   if (!ev.length) throw new Error('V zapisu ni not');
+  // zborovski zapis z imenovanimi glasovi (S, A, T, B …): vsak part je en glas
+  const pnames = [...doc.querySelectorAll('part-list > score-part')].map(sp => (sp.querySelector('part-name')?.textContent || '').trim());
+  if (parts.length > 1 && parts.length <= 4 && pnames.length === parts.length && pnames.every(n => n && n.length <= 12 && !/piano|klavir/i.test(n)) && new Set(pnames).size === pnames.length) {
+    const out = ev.map(e => [+e[0].toFixed(4), +e[1].toFixed(4), e[2], Math.floor(e[3] / 100)]).sort((a, b) => a[0] - b[0] || b[2] - a[2]);
+    return { v: 1, bpm: bpm || 0, ts, len: +total.toFixed(4), voices: parts.length, voiceNames: pnames, ev: out };
+  }
   // glasove razvrsti po povprečni višini: S, A, T, B
   const groups = {}; for (const e of ev) (groups[e[3]] = groups[e[3]] || []).push(e[2]);
   const keys = Object.keys(groups).sort((a, b) => avg(groups[b]) - avg(groups[a]));
@@ -2142,15 +2148,20 @@ async function zSync() {
   try {
     const r = await gh('contents/scores.json', { raw: true }); if (!r.ok) return;
     const list = await r.json(); const del = S.settings.zDeleted || []; let n = 0;
+    let re = 0;
     for (const it of list) {
-      if (S.docs.some(d => d.id === it.id) || del.includes(it.id)) continue;
+      const have = S.docs.find(d => d.id === it.id);
+      // posodobljen zapis not v repozitoriju: preberi znova
+      if (have && have.zbor && it.rev && have.rev !== it.rev) { have.rev = it.rev; delete S.notes['z:' + have.id]; have.omr = { state: 'wait', since: Date.now(), re: 1 }; await saveDoc(have); re++; continue; }
+      if (have || del.includes(it.id)) continue;
       const pr = await gh('contents/' + it.pdf.split('/').map(encodeURIComponent).join('/'), { raw: true }); if (!pr.ok) continue;
       const file = new File([await pr.blob()], it.title + '.pdf', { type: 'application/pdf' });
-      const doc = { id: it.id, name: it.title, comp: it.comp || '', size: file.size, pages: it.pages, book: null, songs: [], added: Date.now(), status: 'ready', zbor: true, omr: { state: 'wait' }, remote: true };
+      const doc = { id: it.id, name: it.title, comp: it.comp || '', size: file.size, pages: it.pages, book: null, songs: [], added: Date.now(), status: 'ready', zbor: true, omr: { state: 'wait' }, remote: true, rev: it.rev || '' };
       memFiles.set(doc.id, file); try { await DB.put('files', doc.id, file); } catch { storageFailed(); }
       S.docs.push(doc); await saveDoc(doc); n++;
     }
-    if (n) { buildSongs(); render(); toast(`Prenesenih skladb za zbor: ${n}`); }
+    if (re) { await saveNotes(); toast(`Posodobljene note za zbor: ${re}`); }
+    if (n || re) { buildSongs(); render(); if (n) toast(`Prenesenih skladb za zbor: ${n}`); }
   } catch {} finally { zSyncing = false; }
 }
 async function zPoll() {
@@ -2165,9 +2176,12 @@ async function zPoll() {
     try {
       const r = await gh(`contents/out/${d.id}`); if (r.status === 404) continue; if (!r.ok) continue;
       const files = await r.json(); const xml = files.filter(f => f.name.endsWith('.musicxml')), err = files.filter(f => f.name.endsWith('.err'));
-      if (xml.length + err.length < (d.opages || d.pages)) continue;
+      const full = files.find(f => f.name === 'full.musicxml');
+      if (!full && xml.length + err.length < (d.opages || d.pages)) continue;
       let data = null;
-      for (const i of (d.pmap || Array.from({ length: d.pages }, (_, k) => k + 1))) {
+      // preverjen zapis celotne skladbe (vsi glasovi) ima prednost pred branjem po straneh
+      if (full) { try { data = parseMusicXml(await (await gh(`contents/out/${d.id}/full.musicxml`, { raw: true })).text()); } catch {} }
+      if (!data) for (const i of (d.pmap || Array.from({ length: d.pages }, (_, k) => k + 1))) {
         const f = xml.find(x => x.name === i + '.musicxml'); if (!f) continue;
         const t = await (await gh(`contents/out/${d.id}/${i}.musicxml`, { raw: true })).text();
         try { const p = parseMusicXml(t); if (!data) data = p; else { const off = data.len; data.ev.push(...p.ev.map(e => [e[0] + off, e[1], e[2], e[3]])); data.len += p.len; data.voices = Math.max(data.voices, p.voices); } } catch {}

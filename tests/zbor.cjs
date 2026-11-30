@@ -1,0 +1,49 @@
+// Run: node tests/zbor.cjs — Zbor: posamezni glasovi iz full.musicxml in posodobitev ob novi reviziji (GitHub je posnemanje)
+const assert = require('node:assert/strict');
+const fs = require('node:fs'), path = require('node:path'), http = require('node:http');
+const { chromium } = require('playwright');
+const root = path.resolve(__dirname, '..');
+const pdf = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF');
+const part = (id, name, notes) => `<part id="${id}">` + notes.map((n, i) => `<measure number="${i + 1}">${i ? '' : '<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>'}<note><pitch><step>${n[0]}</step><octave>${n[1]}</octave></pitch><duration>4</duration></note></measure>`).join('') + '</part>';
+const xml = (names) => `<?xml version="1.0"?><score-partwise version="4.0"><part-list>${names.map((n, i) => `<score-part id="P${i}"><part-name>${n}</part-name></score-part>`).join('')}</part-list>` +
+  part('P0', 'S', [['E', 5], ['D', 5]]) + part('P1', 'A', [['C', 5], ['B', 4]]) + part('P2', 'T', [['G', 3], ['G', 3]]) + part('P3', 'B', [['C', 3], ['G', 2]]) + '</score-partwise>';
+let rev = 'r1', full = xml(['S', 'A', 'T', 'B']);
+(async () => {
+  const server = http.createServer((req, res) => {
+    let n = decodeURIComponent(new URL(req.url, 'http://x').pathname); if (n === '/') n = '/index.html';
+    fs.readFile(path.join(root, n), (e, d) => { if (e) { res.writeHead(404).end(); return; } res.setHeader('Content-Type', n.endsWith('.html') ? 'text/html' : n.endsWith('.js') ? 'application/javascript' : 'application/octet-stream'); res.end(d); });
+  });
+  await new Promise(r => server.listen(0, 'localhost', r));
+  const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
+  try {
+    const ctx = await browser.newContext(); const errors = [];
+    await ctx.route(/https:\/\/(fonts|cdnjs)\./, r => r.abort());
+    await ctx.route('https://api.github.com/**', r => {
+      const p = new URL(r.request().url()).pathname.replace('/repos/T/zbor-note', '');
+      if (p === '/contents/scores.json') return r.fulfill({ body: JSON.stringify([{ id: 'zr-test', title: 'Test zbor', comp: 'X', pages: 1, pdf: 'scores/zr-test.pdf', rev }]) });
+      if (p === '/contents/scores/zr-test.pdf') return r.fulfill({ body: pdf });
+      if (p === '/contents/out/zr-test') return r.fulfill({ body: JSON.stringify([{ name: '1.musicxml' }, { name: 'full.musicxml' }]) });
+      if (p === '/contents/out/zr-test/full.musicxml') return r.fulfill({ body: full });
+      if (p === '/contents/out/zr-test/1.musicxml') return r.fulfill({ body: xml(['Piano', 'Piano2']) });
+      if (p === '' ) return r.fulfill({ body: '{}' });
+      return r.fulfill({ status: 404, body: '{}' });
+    });
+    const page = await ctx.newPage(); page.on('pageerror', e => errors.push(e.message));
+    await page.goto(`http://localhost:${server.address().port}`);
+    const notes = () => page.evaluate(() => new Promise(r => { const q = indexedDB.open('pesmarica', 2); q.onsuccess = () => { const g = q.result.transaction('meta').objectStore('meta').get('notes'); g.onsuccess = () => { r((g.result || {})['z:zr-test'] || null); q.result.close(); }; }; }));
+    const waitNotes = async (ok) => { for (let i = 0; i < 80; i++) { const d = await notes(); if (d && ok(d)) return d; await page.waitForTimeout(250); } throw new Error('note niso prišle'); };
+    await page.click('#tab-zbor'); await page.click('[data-zsetup]');
+    await page.fill('[data-repo]', 'T/zbor-note'); await page.fill('[data-tok]', 'tok'); await page.click('[data-ok]');
+    const n1 = await waitNotes(() => true);
+    const d1 = { v: n1.voices, names: n1.voiceNames, ev: n1.ev.map(e => [e[2], e[3]]) };
+    assert.equal(d1.v, 4); assert.deepEqual(d1.names, ['S', 'A', 'T', 'B']);
+    assert.deepEqual(d1.ev.filter(e => e[1] === 2).map(e => e[0]), [55, 55], 'tenor ostane tenor');
+    assert.deepEqual(d1.ev.filter(e => e[1] === 3).map(e => e[0]), [48, 43], 'bas ostane bas');
+    console.log('Checking new revision');
+    rev = 'r2'; full = full.replace('<step>G</step><octave>3</octave>', '<step>A</step><octave>3</octave>');
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await waitNotes(d => d.ev.some(e => e[2] === 57 && e[3] === 2));
+    assert.deepEqual(errors, []);
+    console.log(JSON.stringify({ passed: true, voices: d1.names, revision: true }));
+  } finally { await browser.close(); server.close(); }
+})().catch(e => { console.error(e); process.exitCode = 1; });
