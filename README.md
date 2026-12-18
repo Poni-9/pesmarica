@@ -54,3 +54,9 @@ node tests/jazz.cjs
 
 Test preveri vseh 234 PDF-jev in predvajalnih zapisov. V brskalniku preveri seznam, iskanje,
 odpiranje in predvajanje, priljubljene, »Shrani vse«, telefon in ponovni zagon brez interneta.
+
+## Pesmi za mašo (Jubilate)
+
+V mapi `masa/` je ločena aplikacija, ki iz seznama pesmi spletne pesmarice Jubilate
+(jubilate.donbosko.si) predlaga sklop pesmi za mašo: <https://poni-9.github.io/pesmarica/masa/>.
+Vsebuje samo naslove, avtorje in kategorije pesmi, brez besedil in not.
