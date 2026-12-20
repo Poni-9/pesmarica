@@ -36,7 +36,7 @@ a{color:var(--acc)}
 </style>
 <header>
   <h1>Jubilate – pesmi za mašo</h1>
-  <p class="sub"><span id="cnt">…</span> pesmi s kategorijami iz <a href="https://jubilate.donbosko.si/">jubilate.donbosko.si</a>. Sam ocenil: <b id="rated">0</b>. <span id="sync"></span></p>
+  <p class="sub"><span id="cnt">…</span> pesmi s kategorijami iz <a href="https://jubilate.donbosko.si/">jubilate.donbosko.si</a>. Ocenjene so vse: <b id="rated">…</b>. <span id="sync"></span></p>
   <nav class="tabs"><a href="#sklop" id="tab-sklop" class="on">Sklop</a><a href="#oceni" id="tab-oceni">Oceni</a><a href="#pesmi" id="tab-pesmi">Vse pesmi</a></nav>
 </header>
 
@@ -104,7 +104,7 @@ a{color:var(--acc)}
 .bar i{display:block;height:100%;background:var(--ok);width:0}
 </style>
 <section id="v-oceni" hidden>
-  <h2>Oceni, kako dobro poznaš pesem</h2>
+  <h2>Preglej ocene AI in popravi, kar ne drži</h2>
   <div class="chips" id="rgrp"></div>
   <p class="sub" style="margin-top:8px"><span id="rprog"></span></p>
   <div class="bar"><i id="rbar"></i></div>
@@ -112,15 +112,16 @@ a{color:var(--acc)}
     <h3 id="r-t"></h3>
     <p class="sub" id="r-a"></p>
     <p class="sub" id="r-c" style="margin-top:4px"></p>
+    <p style="margin:8px 0 0;font-weight:600" id="r-ai"></p>
     <p style="margin:8px 0 0"><a id="r-l" href="https://jubilate.donbosko.si/">Odpri pesem v Jubilate ↗</a></p>
     <div class="rate" id="r-b"></div>
     <p class="sub" style="margin-top:14px">Razpoloženje (ni obvezno)</p>
     <div class="chips" id="r-m" style="margin-top:6px"></div>
-    <div class="row"><button class="ghost" id="r-back">← Nazaj</button><button class="ghost" id="r-skip">Preskoči →</button></div>
+    <div class="row"><button class="ghost" id="r-back">← Nazaj</button><button class="go" id="r-ok" style="flex:1">Ocena AI drži ✓</button><button class="ghost" id="r-skip">Preskoči →</button></div>
   </div>
-  <p class="note" id="rdone" hidden>V tej skupini ni več neocenjenih pesmi.</p>
+  <p class="note" id="rdone" hidden>V tej skupini si pregledal vse pesmi.</p>
   <div class="row"><button class="ghost" id="bk-copy">Kopiraj ocene (varnostna kopija)</button><button class="ghost" id="bk-in">Uvozi ocene iz odložišča</button></div>
-  <p class="note">1 = ne poznam, 2 = malo poznam, 3 = dobro poznam. Vsaka pesem ima že približno oceno AI (obrobljen gumb, v seznamu ~3), kako znana je v Sloveniji; tvoja ocena jo prepiše. Predlogi dajejo prednost trojkam, enice skoraj izpustijo. Ocene se shranjujejo sproti.</p>
+  <p class="note">1 = ne poznam, 2 = malo poznam, 3 = dobro poznam. Vse pesmi že imajo oceno AI (obarvan gumb, v seznamu ~3), kako znane so v Sloveniji; pregledovanje ni obvezno, tvoja ocena pa prepiše oceno AI. Predlogi dajejo prednost trojkam, enice skoraj izpustijo. Ocene se shranjujejo sproti.</p>
 </section>
 
 <style>
@@ -274,7 +275,7 @@ function draw(){
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2200)}
 function chips(el,items,get,set){el.textContent='';items.forEach(([v,l])=>{const b=document.createElement('button');b.className='chip'+(get(v)?' on':'');b.textContent=l;b.onclick=()=>{set(v);chips(el,items,get,set)};el.append(b)})}
 function save(){try{localStorage.setItem('jub2-stanje',JSON.stringify(st))}catch(e){}}
-function head(){$('rated').textContent=SONGS.filter(s=>rOwn(s)).length+' / '+SONGS.length}
+function head(){const n=[0,0,0,0];SONGS.forEach(s=>n[rOf(s)]++);$('rated').textContent=n[3]+' × 3, '+n[2]+' × 2, '+n[1]+' × 1 (tvojih popravkov: '+SONGS.filter(s=>rOwn(s)).length+')'}
 function norm(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
 function find(q,n){q=norm(q);const a=[],b=[];for(const s of SONGS){const t=norm(s.t);if(t.startsWith(q))a.push(s);else if(t.includes(q)||norm(s.a).includes(q))b.push(s)}return a.concat(b).slice(0,n)}
 function item(s,fn){
@@ -356,17 +357,18 @@ $('pq').oninput=fillPick;
 const RGRP=[['all','Vse'],['mass','Mašne (vstop, darovanje …)'],['ljud','Ljudske'],['mlad','Mladinske'],['taize','Taizejske'],['otr','Otroške'],['seas','Advent, božič, post, velika noč'],['mar','Marijine']];
 let rg='all', rcur=null, rhist=[];
 function inGrp(s){return rg==='all'||(rg==='mass'&&massCat(s))||(rg==='seas'&&['advent','božič','post','velika noč'].some(c=>has(s,c)))||(rg==='mar'&&has(s,'marija'))||style(s).includes(rg)}
-function nextR(skip){const g=SONGS.filter(inGrp);const todo=g.filter(s=>!rOwn(s)&&!skip.has(s.i));$('rprog').textContent='Sam si ocenil v tej skupini: '+g.filter(s=>rOwn(s)).length+' / '+g.length;$('rbar').style.width=(g.length?100*g.filter(s=>rOwn(s)).length/g.length:0)+'%';return todo[0]||null}
+function nextR(skip){const g=SONGS.filter(inGrp);const todo=g.filter(s=>!rOwn(s)&&!skip.has(s.i));$('rprog').textContent='Pregledal si v tej skupini: '+g.filter(s=>rOwn(s)).length+' / '+g.length;$('rbar').style.width=(g.length?100*g.filter(s=>rOwn(s)).length/g.length:0)+'%';return todo[0]||null}
 let rskip=new Set();
 function rateBtns(el,s,after){
-  el.textContent='';[[1,'Ne poznam'],[2,'Malo'],[3,'Dobro']].forEach(([v,l])=>{const b=document.createElement('button');const n=document.createElement('b');n.textContent=v;b.append(n,l);if(rOwn(s)===v)b.className='on';else if(!rOwn(s)&&s.p===v)b.style.borderColor='var(--acc)';b.onclick=()=>{setR(s,v);after()};el.append(b)});
+  el.textContent='';[[1,'Ne poznam'],[2,'Malo'],[3,'Dobro']].forEach(([v,l])=>{const b=document.createElement('button');const n=document.createElement('b');n.textContent=v;b.append(n,l);if(rOwn(s)===v)b.className='on';else if(!rOwn(s)&&s.p===v){b.style.borderColor='var(--acc)';b.style.background='var(--soft)'}b.onclick=()=>{setR(s,v);after()};el.append(b)});
 }
 function moodChips(el,s){chips(el,[['ves','Vesela'],['mir','Mirna'],['zal','Žalostna']],v=>mOf(s)===v,v=>setR(s,undefined,mOf(s)===v?'':{ves:'v',mir:'m',zal:'z'}[v]))}
 function drawR(s){
   rcur=s===undefined?nextR(rskip):s; $('rcard').hidden=!rcur; $('rdone').hidden=!!rcur; if(!rcur){nextR(rskip);return}
-  $('r-t').textContent=rcur.t;$('r-a').textContent=meta(rcur);$('r-c').textContent=[rcur.g].concat(rcur.c).filter(Boolean).join(' · ');$('r-l').href=SITE+'/song/'+rcur.i;
+  $('r-t').textContent=rcur.t;$('r-a').textContent=meta(rcur);$('r-c').textContent=[rcur.g].concat(rcur.c).filter(Boolean).join(' · ');$('r-l').href=SITE+'/song/'+rcur.i;$('r-ai').textContent=rOwn(rcur)?'Tvoja ocena: '+rOwn(rcur)+' (AI: '+rcur.p+')':'Ocena AI: '+rcur.p+' – '+['','malo znana','srednje znana','zelo znana'][rcur.p];
   rateBtns($('r-b'),rcur,()=>{rhist.push(rcur.i);drawR()}); moodChips($('r-m'),rcur); nextR(rskip);
 }
+$('r-ok').onclick=()=>{if(rcur){setR(rcur,rOwn(rcur)||rcur.p);rhist.push(rcur.i)}drawR()};
 $('r-skip').onclick=()=>{if(rcur){rskip.add(rcur.i);rhist.push(rcur.i)}drawR()};
 $('r-back').onclick=()=>{const id=rhist.pop();if(id){rskip.delete(id);drawR(BYID[id])}};
 
