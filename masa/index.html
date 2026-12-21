@@ -3,26 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jubilate – sestavljalnik pesmi za mašo</title>
-<meta name="claude:search" content="Sestavljalnik sklopa pesmi iz spletne pesmarice Jubilate. Izbereš priložnost (navadna nedelja, advent, božič, post, velika noč, binkošti, Marijin praznik), razpoloženje (mladinske, ljudske, taizejske, vesele, mirne, žalostne) ali željo napišeš z besedami, in stran (po želji z AI) predlaga pesmi po delih maše, sklop pa odpreš kot seznam v aplikaciji Jubilate. Vsako pesem oceniš od 1 do 3, kako dobro jo poznaš, in predlogi to upoštevajo. Slovenski program za izbiro cerkvenih pesmi, mass song planner.">
+<title>Jubilate pesmi za mašo</title>
+<meta name="claude:search" content="Sestavljalnik sklopa pesmi iz spletne pesmarice Jubilate. Izbereš priložnost (navadna nedelja, advent, božič, post, velika noč, binkošti, Marijin praznik), slog in razpoloženje ali željo napišeš z besedami, stran pa predlaga pesmi po delih maše, ki se ujemajo po slogu, hitrosti in znanosti, in sklop odpre kot seznam v Jubilate. Barva strani sledi liturgični barvi. Vsaka pesem ima slog, hitrost, tonaliteto, teme in oceno popularnosti, ki jo lahko popraviš. Slovenski program za izbiro cerkvenih pesmi, mass song planner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f6f1e8;--card:#fffdf8;--ink:#2a1d1a;--mute:#7a6a62;--line:#e2d7c6;--acc:#7c1f2b;--acc-ink:#fff;--soft:#f0e3d6;--ok:#2f7d4f}
-@media (prefers-color-scheme:dark){:root{--bg:#171112;--card:#221819;--ink:#f2e8e0;--mute:#a8958c;--line:#3a2a2b;--acc:#c9485a;--acc-ink:#fff;--soft:#2e2021;--ok:#6fc08d}}
+/* Načrt: tabla pesmi kot v cerkvi. Hladen kamen in črnilo, ena sama barva – liturgična barva izbrane priložnosti (--sea).
+   Naslovi pesmi v serifni pisavi, vse ostalo v grotesku; sklop je temna tabla, kontrole so svetle. */
+:root{--stone:#eef0ec;--card:#ffffff;--ink:#14171c;--mute:#5c6470;--line:#d5d9d2;--board:#171a20;--board-ink:#f1efe8;--board-mute:#9aa3ad;--board-line:#2c313a;
+  --sea-l:#2f6b4f;--sea-d:#6fbf97;--sea:var(--sea-l);--on-sea:#fff;
+  --display:"Newsreader",Georgia,"Times New Roman",serif;--body:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--stone:#0f1115;--card:#191c22;--ink:#eceae4;--mute:#98a1ab;--line:#2b3038;--board:#07080a;--board-ink:#f1efe8;--board-mute:#8d96a0;--board-line:#23272e;--sea:var(--sea-d);--on-sea:#0c0e11;color-scheme:dark}}
+:root[data-theme="dark"]{--stone:#0f1115;--card:#191c22;--ink:#eceae4;--mute:#98a1ab;--line:#2b3038;--board:#07080a;--board-ink:#f1efe8;--board-mute:#8d96a0;--board-line:#23272e;--sea:var(--sea-d);--on-sea:#0c0e11;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
-main{max-width:680px;margin:0 auto;padding:16px 14px 80px}
-h1{font:600 24px/1.2 Georgia,"Times New Roman",serif;margin:6px 0 2px}
-h2{font:600 13px/1.2 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:20px 0 8px}
-button{font:inherit;color:inherit;cursor:pointer}
-a{color:var(--acc)}
-.sub{color:var(--mute);font-size:14px;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--stone);color:var(--ink);font:16px/1.45 var(--body)}
+main{max-width:720px;margin:0 auto;padding:0 16px 96px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--sea)}
+:focus-visible{outline:2px solid var(--sea);outline-offset:2px}
 [hidden]{display:none!important}
+h2{font:600 12px/1.2 var(--body);letter-spacing:.09em;text-transform:uppercase;color:var(--mute);margin:22px 0 8px}
+.sub{color:var(--mute);font-size:14px;margin:0}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 12px;font-size:14px}
-.chip.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
-.go{background:var(--acc);color:var(--acc-ink);border:0;border-radius:12px;padding:12px 18px;font-weight:700;font-size:16px;text-decoration:none;text-align:center}
-.ghost{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px;color:var(--ink);text-decoration:none;text-align:center}
-.search{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 12px;font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--sea);border-color:var(--sea);color:var(--on-sea)}
+.chip .dot{width:9px;height:9px;border-radius:50%;flex:none}
+.btn{background:var(--sea);color:var(--on-sea);border:0;border-radius:12px;padding:13px 18px;font-weight:700;font-size:16px;text-decoration:none;text-align:center}
+.ghost{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px;font-weight:500;color:var(--ink);text-decoration:none;text-align:center}
+.field{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -30,125 +41,162 @@ a{color:var(--acc)}
 <main>
 
 <style>
-.tabs{display:flex;gap:6px;margin:14px 0 4px}
-.tabs a{flex:1;text-align:center;padding:9px 4px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--ink);background:var(--card);font-weight:600;font-size:15px}
-.tabs a.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.top{padding:18px 0 0}
+.eyebrow{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--mute);font-weight:600;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.eyebrow b{color:var(--ink);font-weight:600}
+h1{font:600 clamp(34px,10vw,52px)/1.02 var(--display);margin:6px 0 0;letter-spacing:-.01em;text-wrap:balance}
+.rule{height:6px;border-radius:3px;background:var(--sea);margin:12px 0 0;transition:background .3s}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:14px 0 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px}
+.tabs a{text-align:center;padding:9px 4px;border-radius:10px;text-decoration:none;color:var(--mute);font-weight:600;font-size:15px}
+.tabs a.on{background:var(--ink);color:var(--stone)}
 </style>
-<header>
-  <h1>Jubilate – pesmi za mašo</h1>
-  <p class="sub"><span id="cnt">…</span> pesmi s kategorijami iz <a href="https://jubilate.donbosko.si/">jubilate.donbosko.si</a>. Ocenjene so vse: <b id="rated">…</b>. <span id="sync"></span></p>
-  <nav class="tabs"><a href="#sklop" id="tab-sklop" class="on">Sklop</a><a href="#oceni" id="tab-oceni">Oceni</a><a href="#pesmi" id="tab-pesmi">Vse pesmi</a></nav>
+<header class="top">
+  <div class="eyebrow"><b>Jubilate</b><span id="cnt">…</span><span id="sync"></span></div>
+  <h1 id="h1">Pesmi za mašo</h1>
+  <div class="rule"></div>
+  <nav class="tabs"><a href="#sklop" id="tab-sklop" class="on">Sklop</a><a href="#oceni" id="tab-oceni">Oceni</a><a href="#pesmi" id="tab-pesmi">Pesmi</a></nav>
 </header>
 
 <style>
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
-.row label{font-size:14px;display:flex;gap:6px;align-items:center}
-.row .go{flex:1;min-width:150px}
-.slot{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;display:grid;grid-template-columns:1fr auto auto auto;gap:2px 6px;align-items:center}
-.slot .p{grid-column:1/-1;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}
-.slot .t{font-weight:600;font-size:15px;overflow-wrap:anywhere;color:var(--ink);text-decoration:none}
-.slot .n{grid-column:1/-1;font-size:12.5px;color:var(--mute);overflow-wrap:anywhere}
-.slot.fixed{background:transparent;border-style:dashed}
-.slot.lock{border-color:var(--acc)}
-.ib{border:1px solid var(--line);background:var(--bg);border-radius:9px;width:38px;height:38px;font-size:16px;line-height:1;padding:0}
-.ib.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
-.note{font-size:13.5px;color:var(--mute);background:var(--soft);border-radius:10px;padding:10px 12px;margin-top:14px}
-.qa{position:relative}
-#qr{border:1px solid var(--line);border-radius:10px;background:var(--card);margin-top:4px;max-height:240px;overflow:auto}
-#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px}
+.seg button{border:0;background:none;border-radius:9px;padding:8px 4px;font-size:13.5px;font-weight:600;color:var(--mute)}
+.seg button.on{background:var(--sea);color:var(--on-sea)}
+.check{font-size:14px;display:flex;gap:8px;align-items:center;margin-top:12px}
+.check input{width:18px;height:18px;accent-color:var(--sea)}
+details.box{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:0 12px;margin-top:10px}
+details.box summary{padding:12px 0;font-weight:600;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.box summary::after{content:"+";font-size:20px;color:var(--mute)}
+details.box[open] summary::after{content:"–"}
+details.box .in{padding:0 0 12px}
+#qr{border:1px solid var(--line);border-radius:12px;background:var(--card);margin-top:4px;max-height:260px;overflow:auto}
+.board{background:var(--board);color:var(--board-ink);border-radius:18px;margin-top:18px;overflow:hidden}
+.board-head{padding:16px 16px 12px;border-bottom:1px solid var(--board-line);display:flex;justify-content:space-between;gap:10px;align-items:flex-end}
+.board-head .k{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--board-mute);font-weight:600}
+.board-head .v{font:600 22px/1.1 var(--display)}
+.board-head .tag{font-size:12.5px;color:var(--board-mute);text-align:right}
+.slot{display:grid;grid-template-columns:4px 1fr auto;gap:0 12px;padding:12px 12px 12px 0;border-bottom:1px solid var(--board-line)}
+.slot:last-child{border-bottom:0}
+.slot .bar{background:var(--sea-d);border-radius:0 3px 3px 0}
+.slot.fixed .bar{background:var(--board-line)}
+.slot.lock .bar{background:var(--board-ink)}
+.slot .p{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--board-mute);font-weight:600}
+.slot .t{display:block;width:100%;text-align:left;background:none;border:0;padding:2px 0 0;color:var(--board-ink);font:600 19px/1.2 var(--display);overflow-wrap:anywhere}
+.slot.fixed .t{font:600 15px/1.25 var(--body)}
+.slot .m{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;color:var(--board-mute);margin-top:4px;font-variant-numeric:tabular-nums}
+.slot .m .hi{color:var(--sea-d)}
+.pop{letter-spacing:1px}
+.acts{display:flex;gap:4px;align-items:center}
+.ib{border:1px solid var(--board-line);background:transparent;color:var(--board-ink);border-radius:10px;width:38px;height:38px;font-size:15px;line-height:1;padding:0}
+.ib.on{background:var(--board-ink);color:var(--board)}
+.out{display:grid;grid-template-columns:1fr;gap:8px;margin-top:12px}
+.out .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.note{font-size:13.5px;color:var(--mute);margin:14px 0 0;max-width:65ch}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--stone);padding:10px 14px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center;z-index:9}
 #toast.on{opacity:1}
 </style>
 <section id="v-sklop">
-  <div id="aibox" hidden>
-    <h2>Povej z besedami – sestavi AI</h2>
-    <textarea class="search" id="ai-q" rows="3" placeholder="npr. adventna maša, bolj mirne in mladinske, obvezno Maranatha, brez ljudskih, za sklep nekaj veselega"></textarea>
-    <div class="row"><button class="go" id="ai-go">AI naj sestavi</button></div>
-    <p class="note" id="ai-note" hidden></p>
-    <details id="gset" hidden style="margin-top:10px"><summary class="sub" style="cursor:pointer">Nastavitve AI (Gemini ključ)</summary>
-      <p class="sub" style="margin:8px 0">Brezplačen ključ dobiš na <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a>. Shrani se samo v tem telefonu in gre samo Googlu.</p>
-      <input class="search" id="gkey" type="password" placeholder="Gemini API ključ" autocomplete="off">
-      <input class="search" id="gmodel" type="text" placeholder="model" autocomplete="off" style="margin-top:6px">
-      <div class="row"><button class="ghost" id="gsave">Shrani</button><button class="ghost" id="gdel">Izbriši ključ</button></div>
-    </details>
-    <p class="sub" style="margin-top:14px">ali izberi ročno:</p>
-  </div>
   <h2>Priložnost</h2>
   <div class="chips" id="occ"></div>
-  <h2>Danes bolj … (lahko več)</h2>
-  <div class="chips" id="mood"></div>
-  <h2>Kako znane</h2>
-  <div class="chips" id="known"></div>
-  <div class="row"><label><input type="checkbox" id="fixed" checked> stalni deli (Gospod, usmili se, Slava, Aleluja, Svet, Jagnje)</label></div>
-  <h2>Hočem to pesem (vpiši naslov)</h2>
-  <div class="qa"><input class="search" id="qa" type="search" placeholder="npr. Maranatha" autocomplete="off"><div id="qr" hidden></div></div>
-  <div class="row">
-    <button class="go" id="go">Sestavi sklop</button>
+  <h2>Slog sklopa</h2>
+  <div class="chips" id="fam"></div>
+  <h2>Razpoloženje</h2>
+  <div class="seg" id="feel"></div>
+  <h2>Kako znane pesmi</h2>
+  <div class="seg" id="known"></div>
+  <label class="check"><input type="checkbox" id="fixed" checked> stalni deli iz iste maše (Gospod, usmili se · Slava · Aleluja · Svet · Jagnje)</label>
+
+  <details class="box" id="aibox" hidden>
+    <summary>Povej z besedami – sestavi AI</summary>
+    <div class="in">
+      <textarea class="field" id="ai-q" rows="3" placeholder="npr. adventna maša, mirne mladinske, obvezno Maranatha, za sklep nekaj živahnega"></textarea>
+      <div class="row"><button class="btn" id="ai-go" style="flex:1">AI naj sestavi</button></div>
+      <p class="note" id="ai-note" hidden></p>
+      <div id="gset" hidden>
+        <p class="sub" style="margin:12px 0 6px">Gemini ključ dobiš na <a href="https://aistudio.google.com/api-keys">aistudio.google.com/api-keys</a>. Shrani se samo v tej napravi.</p>
+        <input class="field" id="gkey" type="password" placeholder="Gemini API ključ" autocomplete="off">
+        <input class="field" id="gmodel" type="text" placeholder="model" autocomplete="off" style="margin-top:6px">
+        <div class="row"><button class="ghost" id="gsave">Shrani</button><button class="ghost" id="gdel">Izbriši ključ</button></div>
+      </div>
+    </div>
+  </details>
+  <details class="box">
+    <summary>Hočem točno to pesem</summary>
+    <div class="in"><input class="field" id="qa" type="search" placeholder="vpiši naslov, npr. Maranatha" autocomplete="off"><div id="qr" hidden></div></div>
+  </details>
+
+  <div class="row"><button class="btn" id="go" style="flex:1">Sestavi nov sklop</button></div>
+
+  <div class="board" id="board" hidden>
+    <div class="board-head"><div><div class="k">Predlog</div><div class="v" id="b-occ"></div></div><div class="tag" id="b-tag"></div></div>
+    <div id="set"></div>
   </div>
-  <div id="set"></div>
-  <div class="row" id="outrow" hidden>
-    <a class="go" id="open" href="https://jubilate.donbosko.si/" style="flex:1">Odpri v Jubilate ↗</a>
-    <button class="ghost" id="copylink">Kopiraj povezavo</button>
-    <button class="ghost" id="copy">Kopiraj besedilo</button>
+  <div class="out" id="outrow" hidden>
+    <a class="btn" id="open" href="https://jubilate.donbosko.si/">Odpri sklop v Jubilate ↗</a>
+    <div class="two"><button class="ghost" id="copylink">Kopiraj povezavo</button><button class="ghost" id="copy">Kopiraj besedilo</button></div>
   </div>
-  <p class="note">↻ drug predlog · ✎ izberi sam · 🔒 pesem ostane, ko znova sestaviš. »Odpri v Jubilate« odpre sklop kot seznam na spletni strani; za aplikacijo skopiraj povezavo in jo prilepi v <b>Profil → Uvozi seznam</b>. Pri »AI naj sestavi« pesmi izbere AI (v Claudu Claude, v nameščeni aplikaciji Gemini s tvojim ključem) iz istega seznama in tvojih ocen; preveri izbor, AI se lahko zmoti. »Vesele / mirne / žalostne« Jubilate nima, zato jih ocenim iz kategorij in tonalitete (slavilne in otroške = vesele, zaupanje in taizejske = mirne, spokorne, post in mol = žalostne) – pri posamezni pesmi lahko to popraviš.</p>
+  <p class="note">↻ drug predlog · ✎ izberi sam · 🔒 pesem ostane pri novem sklopu. Tapni naslov za podrobnosti in posnetek. Povezavo sklopa prilepiš v aplikaciji Jubilate pod Profil → Uvozi seznam.</p>
+  <p class="note">Slog, hitrost, teme in popularnost so ocene: izračunane so iz kategorij, avtorjev, tonalitete, takta, besedila in posnetkov na Jubilate, ne izmerjene. Hitrosti v BPM Jubilate nima. Popraviš jih pri posamezni pesmi.</p>
 </section>
 
 <style>
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:10px}
-.card h3{font:600 20px/1.25 Georgia,serif;margin:0 0 4px;overflow-wrap:anywhere}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:12px}
+.card h3{font:600 26px/1.15 var(--display);margin:0 0 4px;overflow-wrap:anywhere;text-wrap:balance}
+.facts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.facts span{font-size:12.5px;border:1px solid var(--line);border-radius:8px;padding:3px 8px;color:var(--mute);font-variant-numeric:tabular-nums}
+.facts span.hi{border-color:var(--sea);color:var(--sea);font-weight:600}
+.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-weight:600;font-size:14.5px}
 .rate{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
-.rate button{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:14px 4px;font-weight:700;font-size:15px}
-.rate button b{display:block;font-size:22px}
-.rate button.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
-.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:8px}
-.bar i{display:block;height:100%;background:var(--ok);width:0}
+.rate button{border:1px solid var(--line);background:var(--stone);border-radius:14px;padding:12px 4px;font-weight:600;font-size:14px}
+.rate button b{display:block;font:600 26px/1 var(--display)}
+.rate button.on{background:var(--sea);color:var(--on-sea);border-color:var(--sea)}
+.rate button.ai{border-color:var(--sea)}
+.bar2{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:8px}
+.bar2 i{display:block;height:100%;background:var(--sea);width:0}
 </style>
 <section id="v-oceni" hidden>
-  <h2>Preglej ocene AI in popravi, kar ne drži</h2>
+  <h2>Kako dobro to pesem poznate pri vas</h2>
   <div class="chips" id="rgrp"></div>
-  <p class="sub" style="margin-top:8px"><span id="rprog"></span></p>
-  <div class="bar"><i id="rbar"></i></div>
+  <p class="sub" style="margin-top:10px" id="rprog"></p>
+  <div class="bar2"><i id="rbar"></i></div>
   <div class="card" id="rcard">
     <h3 id="r-t"></h3>
     <p class="sub" id="r-a"></p>
-    <p class="sub" id="r-c" style="margin-top:4px"></p>
-    <p style="margin:8px 0 0;font-weight:600" id="r-ai"></p>
-    <p style="margin:8px 0 0"><a id="r-l" href="https://jubilate.donbosko.si/">Odpri pesem v Jubilate ↗</a></p>
+    <div class="facts" id="r-f"></div>
+    <div class="links" id="r-l"></div>
     <div class="rate" id="r-b"></div>
-    <p class="sub" style="margin-top:14px">Razpoloženje (ni obvezno)</p>
+    <p class="sub" style="margin-top:14px">Razpoloženje (če se ocena ne ujema)</p>
     <div class="chips" id="r-m" style="margin-top:6px"></div>
-    <div class="row"><button class="ghost" id="r-back">← Nazaj</button><button class="go" id="r-ok" style="flex:1">Ocena AI drži ✓</button><button class="ghost" id="r-skip">Preskoči →</button></div>
+    <div class="row"><button class="btn" id="r-ok" style="flex:1">Ocena drži ✓</button><button class="ghost" id="r-back">←</button><button class="ghost" id="r-skip">Preskoči</button></div>
   </div>
   <p class="note" id="rdone" hidden>V tej skupini si pregledal vse pesmi.</p>
-  <div class="row"><button class="ghost" id="bk-copy">Kopiraj ocene (varnostna kopija)</button><button class="ghost" id="bk-in">Uvozi ocene iz odložišča</button></div>
-  <p class="note">1 = ne poznam, 2 = malo poznam, 3 = dobro poznam. Vse pesmi že imajo oceno AI (obarvan gumb, v seznamu ~3), kako znane so v Sloveniji; pregledovanje ni obvezno, tvoja ocena pa prepiše oceno AI. Predlogi dajejo prednost trojkam, enice skoraj izpustijo. Ocene se shranjujejo sproti.</p>
+  <div class="row"><button class="ghost" id="bk-copy">Kopiraj moje ocene</button><button class="ghost" id="bk-in">Uvozi ocene iz odložišča</button></div>
+  <p class="note">Pesmi so po vrsti od najbolj popularnih. Obrobljen gumb je ocena iz podatkov (popularnost 1–5, pretvorjena v 1–3). Tvoja ocena jo prepiše in pri predlogih šteje več.</p>
 </section>
 
 <style>
-.li{display:flex;justify-content:space-between;gap:8px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 2px}
-.li .t{font-size:14.5px;font-weight:600;overflow-wrap:anywhere}
-.li .a{display:block;font-size:12px;font-weight:400;color:var(--mute)}
-.tg{display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end;flex:none;max-width:42%}
-.tg i{font-style:normal;font-size:11px;border:1px solid var(--line);border-radius:6px;padding:1px 5px;color:var(--mute);white-space:nowrap}
-.tg i.r{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
-.more{margin:12px auto;display:block}
-dialog{border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);width:min(560px,94vw);max-height:86vh;padding:14px}
-dialog::backdrop{background:rgba(0,0,0,.5)}
-dialog h3{margin:0 0 8px;font:600 17px/1.25 Georgia,serif;overflow-wrap:anywhere}
-.dl{max-height:52vh;overflow:auto;margin-top:8px}
-.dfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 2px}
+.li .t{font:600 16.5px/1.25 var(--display);overflow-wrap:anywhere}
+.li .a{grid-column:1/-1;font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+.li .pp{font-size:12px;color:var(--sea);letter-spacing:1px;white-space:nowrap}
+.li .pp.own{font-weight:700;letter-spacing:0;background:var(--sea);color:var(--on-sea);border-radius:6px;padding:1px 7px}
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--stone);color:var(--ink);width:min(600px,94vw);max-height:88vh;padding:16px}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog h3{margin:0 0 6px;font:600 24px/1.15 var(--display);overflow-wrap:anywhere;text-wrap:balance}
+.dl{max-height:54vh;overflow:auto;margin-top:8px}
+.dfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 </style>
 <section id="v-pesmi" hidden>
-  <h2>Iskanje</h2>
-  <input class="search" id="q" type="search" placeholder="Išči po naslovu ali avtorju …" autocomplete="off">
+  <h2>Vse pesmi</h2>
+  <input class="field" id="q" type="search" placeholder="Išči po naslovu ali avtorju" autocomplete="off">
+  <div class="seg" id="sort" style="margin-top:8px"></div>
   <div class="chips" id="flt" style="margin-top:8px"></div>
-  <p class="sub" id="found" style="margin-top:8px"></p>
+  <p class="sub" id="found" style="margin-top:10px"></p>
   <div id="list"></div>
-  <button class="ghost more" id="more">Pokaži več</button>
+  <button class="ghost" id="more" style="display:block;margin:14px auto">Pokaži več</button>
 </section>
 
-<dialog id="pick"><h3 id="pick-h"></h3><input class="search" id="pq" type="search" placeholder="Išči pesem …" autocomplete="off"><div class="dl" id="pl"></div><div class="dfoot"><button class="ghost" data-close>Zapri</button></div></dialog>
-<dialog id="edit"><h3 id="e-t"></h3><p class="sub" id="e-a"></p><p style="margin:8px 0 0"><a id="e-l" href="https://jubilate.donbosko.si/">Odpri pesem v Jubilate ↗</a></p><div class="rate" id="e-b"></div><p class="sub" style="margin-top:14px">Razpoloženje</p><div class="chips" id="e-m" style="margin-top:6px"></div><div class="dfoot"><button class="go" data-close>Končano</button></div></dialog>
+<dialog id="pick"><h3 id="pick-h"></h3><input class="field" id="pq" type="search" placeholder="Išči pesem" autocomplete="off"><div class="dl" id="pl"></div><div class="dfoot"><button class="ghost" data-close>Zapri</button></div></dialog>
+<dialog id="edit"><h3 id="e-t"></h3><p class="sub" id="e-a"></p><div class="facts" id="e-f"></div><div class="links" id="e-l"></div><p class="sub" style="margin-top:14px">Kako dobro jo poznate</p><div class="rate" id="e-b" style="margin-top:6px"></div><p class="sub" style="margin-top:14px">Razpoloženje</p><div class="chips" id="e-m" style="margin-top:6px"></div><div class="dfoot"><button class="btn" data-close>Končano</button></div></dialog>
 <div id="toast" role="status"></div>
 </main>
 
@@ -157,189 +205,232 @@ const SITE='https://jubilate.donbosko.si';
 const PART={v:'Vstop',u:'Gospod, usmili se',g:'Slava',a:'Aleluja',d:'Darovanje',s:'Svet',j:'Jagnje Božje',c:'Obhajilo',z:'Po obhajilu',k:'Sklep'};
 const PCAT={v:'maša - vstopne',u:'maša - gospod usmili se',g:'maša - slava',a:'maša - aleluja',d:'maša - darovanjske',s:'maša - svet',j:'maša - jagnje božje',c:'maša - obhajilne',k:'maša - sklepne mašne'};
 const FIXED='ugasj';
-const OCC=[['','Navadna nedelja'],['advent','Advent'],['božič','Božič'],['post','Post'],['velika noč','Velika noč'],['sveti duh','Binkošti / birma'],['marija','Marijin praznik / šmarnice'],['svetniki','Svetniki / don Bosko'],['otroške','Otroška maša']];
+/* priložnost: [kategorija, ime, liturgična barva svetla, temna] */
+const OCC=[['','Navadna nedelja','#2f6b4f','#6fbf97'],['advent','Advent','#5a3d8f','#b39be6'],['božič','Božič','#8f6a12','#e2bd5a'],['post','Post','#5a3d8f','#b39be6'],['velika noč','Velika noč','#8f6a12','#e2bd5a'],['sveti duh','Binkošti in birma','#a52a22','#f08a80'],['marija','Marijin praznik','#27599f','#8db8f2'],['svetniki','Svetniki in don Bosko','#a52a22','#f08a80'],['otroške','Otroška maša','#2f6b4f','#6fbf97']];
 const EXCL=['advent','božič','post','velika noč','marija','svetniki'];
-const MOOD=[['mlad','Mladinske'],['ljud','Ljudske'],['taize','Taizejske'],['otr','Otroške'],['ves','Vesele'],['mir','Mirne'],['zal','Žalostne']];
-const STYLE=['mlad','ljud','taize','otr'], FEEL=['ves','mir','zal'];
-const KNOWN=[[0,'Vse'],[2,'Vsaj malo znane (2–3)'],[3,'Samo dobro znane (3)']];
-const MLAB={ves:'vesela',mir:'mirna',zal:'žalostna'};
+const FAM=[['A','Samodejno'],['L','Ljudske'],['M','Mladinske'],['S','Slavilne'],['T','Taizé'],['O','Otroške'],['X','Mešano']];
+const FAMN={L:'ljudske',M:'mladinske',S:'slavilne',T:'taizé',O:'otroške',X:'mešano'};
+const STN={ljud:'ljudska',taize:'taizé',wor:'sodobna slavilna',ema:'Emanuel',pre:'Prenova v Duhu',gen:'Gen',spi:'duhovna / tradicionalna',mla:'mladinska',otr:'otroška'};
+const TPN=['','mirna','zmerna','živahna'];
+const THN={slav:'slavljenje',zaup:'zaupanje',spok:'spokornost',evh:'evharistija',mar:'Marija',duh:'Sveti Duh',kriz:'križ',vst:'vstajenje',boz:'božič',adv:'pričakovanje',mir:'mir',ljub:'ljubezen',posl:'poslanstvo',stv:'stvarstvo',dar:'darovanje'};
+const FEEL=[['','Vseeno'],['ves','Vesele'],['mir','Mirne'],['zal','Žalostne']];
+const KNOWN=[[0,'Vse'],[3,'Srednje +'],[4,'Zelo znane']];
 const B64='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_';
 const $=id=>document.getElementById(id);
-let SONGS=[], BYID={}, R={}; /* R: id -> "3", "2m", "1z" … (ocena + neobvezno razpoloženje v/m/z) */
-let st={occ:'',mood:[],known:0,fixed:true,set:[],ai:''};
+let SONGS=[],BYID={},R={};
+let st={occ:'',fam:'A',feel:'',known:0,fixed:true,set:[],ai:'',famUsed:'',ms:''};
 
 /* ---------- ocene: brskalnik + baza ---------- */
-let dbDoc=null, dbReady=false;
+let dbDoc=null,dbReady=false;
 function loadLocal(){try{return JSON.parse(localStorage.getItem('jub-ocene')||'{}')||{}}catch(e){return{}}}
 function saveLocal(){try{localStorage.setItem('jub-ocene',JSON.stringify(R))}catch(e){}}
 function rOwn(s){const v=R[s.i];return v?+v[0]||0:0}
-function rOf(s){return rOwn(s)||s.p||0} /* tvoja ocena, sicer ocena AI (s.p) */
 function mOf(s){const v=R[s.i];return v&&v.length>1?{v:'ves',m:'mir',z:'zal'}[v[1]]:''}
+function pop(s){const o=rOwn(s);return o?[0,1,3,5][o]:s.p}          /* 1–5 */
+function p3(s){return s.p>=4?3:s.p===3?2:1}                          /* ocena iz podatkov kot 1–3 */
 function setR(s,r,m){
-  const cur=R[s.i]||''; const nr=r===undefined?(cur[0]||''):String(r||''); const nm=m===undefined?(cur.slice(1)||''):m;
-  const val=nr?nr+nm:(nm?'0'+nm:''); if(val)R[s.i]=val; else delete R[s.i];
-  saveLocal(); head();
-  if(dbDoc&&dbReady){const o={};o[s.i]=val; dbDoc.update(o).catch(()=>dbDoc.set(Object.assign({},R)).catch(()=>syncMsg('Ocena ni shranjena v oblak – ostane v tem brskalniku.')))}
+  const cur=R[s.i]||'';const nr=r===undefined?(cur[0]||''):String(r||'');const nm=m===undefined?(cur.slice(1)||''):m;
+  const val=nr&&nr!=='0'?nr+nm:(nm?'0'+nm:'');if(val)R[s.i]=val;else delete R[s.i];
+  saveLocal();head();
+  if(dbDoc&&dbReady){const o={};o[s.i]=val;dbDoc.update(o).catch(()=>dbDoc.set(Object.assign({},R)).catch(()=>syncMsg('ocene samo v tej napravi')))}
 }
-function syncMsg(t){$('sync').textContent=t}
+function syncMsg(t){$('sync').textContent='· '+t}
 async function initDb(){
   try{
-    if(!(window.claude&&window.claude.use)){syncMsg('Ocene: samo v tem brskalniku.');return}
-    const db=await window.claude.use('db'); if(!db){syncMsg('Ocene: samo v tem brskalniku.');return}
+    if(!(window.claude&&window.claude.use)){syncMsg('ocene samo v tej napravi');return}
+    const db=await window.claude.use('db');if(!db){syncMsg('ocene samo v tej napravi');return}
     dbDoc=db.doc('jubilate/ocene');
-    const snap=await dbDoc.get(); const remote=snap.exists?(snap.data()||{}):{};
-    const local=Object.assign({},R); R=Object.assign({},local,remote); for(const k in R) if(!R[k]) delete R[k];
-    dbReady=true; saveLocal();
-    const miss={}; let n=0; for(const k in local) if(!(k in remote)){miss[k]=local[k];n++}
-    if(n){ if(snap.exists) await dbDoc.update(miss); else if(!(snap.metadata&&snap.metadata.fromCache)) await dbDoc.set(Object.assign({},R)) }
-    syncMsg('Ocene se shranjujejo v oblak ✓'); head(); refresh();
-  }catch(e){syncMsg('Ocene: samo v tem brskalniku.')}
+    const snap=await dbDoc.get();const remote=snap.exists?(snap.data()||{}):{};
+    const local=Object.assign({},R);R=Object.assign({},local,remote);for(const k in R)if(!R[k])delete R[k];
+    dbReady=true;saveLocal();
+    const miss={};let n=0;for(const k in local)if(!(k in remote)){miss[k]=local[k];n++}
+    if(n){if(snap.exists)await dbDoc.update(miss);else if(!(snap.metadata&&snap.metadata.fromCache))await dbDoc.set(Object.assign({},R))}
+    syncMsg('ocene v oblaku ✓');head();refresh();
+  }catch(e){syncMsg('ocene samo v tej napravi')}
 }
 
 /* ---------- lastnosti pesmi ---------- */
 function has(s,c){return s.c.includes(c)}
 function massCat(s){return s.c.some(c=>c.startsWith('maša -'))}
 function minor(s){return /mol/i.test(s.k)}
-function feel(s){
-  const m=mOf(s); if(m)return [m];
-  const f=[]; if(has(s,'spokorne')||has(s,'post')||(minor(s)&&!has(s,'slavilne')))f.push('zal');
-  if(has(s,'zaupanje')||has(s,'taizejske')||has(s,'maša - obhajilne')||has(s,'večerne'))f.push('mir');
-  if((has(s,'slavilne')||has(s,'otroške'))&&!minor(s)&&!has(s,'spokorne'))f.push('ves');
+function feelOf(s){
+  const m=mOf(s);if(m)return[m];const f=[];
+  if(has(s,'spokorne')||has(s,'post')||s.th.includes('kriz')||s.th.includes('spok')||(minor(s)&&s.tp<3&&!has(s,'slavilne')))f.push('zal');
+  if(s.tp===1)f.push('mir');
+  if(s.tp===3||(s.tp===2&&(has(s,'slavilne')||s.th.includes('slav'))&&!minor(s)))f.push('ves');
   return f;
 }
-function style(s){
-  const f=[]; if(has(s,'taizejske')||/taiz/i.test(s.g))f.push('taize'); if(has(s,'ljudske'))f.push('ljud'); if(has(s,'otroške'))f.push('otr');
-  if(/mladinske/i.test(s.g)&&!has(s,'ljudske'))f.push('mlad'); return f;
-}
-function moodOk(s){
-  const ws=st.mood.filter(m=>STYLE.includes(m)), wf=st.mood.filter(m=>FEEL.includes(m));
-  if(ws.length&&!style(s).some(x=>ws.includes(x)))return false;
-  if(wf.length&&!feel(s).some(x=>wf.includes(x)))return false; return true;
-}
-function eligible(s){ const ex=s.c.filter(c=>EXCL.includes(c)); return !ex.length||ex.includes(st.occ) }
-function weight(s){const o=rOwn(s),r=o||s.p||0;return r===3?6:r===2?2.5:r===1?(o?.15:.4):1}
+function eligible(s){const ex=s.c.filter(c=>EXCL.includes(c));return!ex.length||ex.includes(st.occ)}
+function wPop(s){const o=rOwn(s);if(o===1)return .1;return[0,.25,.8,2,4.5,7][pop(s)]}
+const TEMPO={v:[0,.5,1,1.3],d:[0,1.2,1,.4],c:[0,1.5,1,.25],z:[0,1.2,1,.6],k:[0,.35,1,1.6]};
+const TEMPO_Q={v:[0,1,1.2,.6],d:[0,1.3,1,.3],c:[0,1.5,1,.2],z:[0,1.3,1,.4],k:[0,.9,1.2,.7]};   /* advent in post: bolj umirjeno */
+const THEME={v:{slav:1.3},d:{dar:1.6,evh:1.4},c:{evh:1.6,zaup:1.2,ljub:1.2},z:{slav:1.3,zaup:1.2},k:{posl:1.6,slav:1.2,mar:1.2}};
 
 /* ---------- sestavljanje ---------- */
 function slots(){
-  const o=st.occ,a=['v']; if(st.fixed){a.push('u'); if(o!=='advent'&&o!=='post')a.push('g'); if(o!=='post')a.push('a')}
-  a.push('d'); if(st.fixed)a.push('s','j'); a.push('c','z','k'); return a;
+  const o=st.occ,a=['v'];if(st.fixed){a.push('u');if(o!=='advent'&&o!=='post')a.push('g');if(o!=='post')a.push('a')}
+  a.push('d');if(st.fixed)a.push('s','j');a.push('c','z','k');return a;
 }
-function cands(p,used){
-  const o=st.occ, out=[];
-  for(const s of SONGS){
-    if(used.has(s.i)||!eligible(s))continue;
-    let w=0;
-    if(FIXED.includes(p)){ if(has(s,PCAT[p])) w=norm(s.t).includes(norm(PART[p]).split(' ')[0])||(p==='u'&&/kyrie/i.test(s.t))||(p==='g'&&/gloria/i.test(s.t))?6:1; if(w&&o&&has(s,o))w*=3 }
-    else if(p==='z'){ if(!massCat(s)&&(has(s,'slavilne')||has(s,'zaupanje'))) w=1; if(o&&has(s,o)&&!massCat(s)) w=40 }
-    else{ if(has(s,PCAT[p])) w=1; if(o&&has(s,o)&&(has(s,PCAT[p])||(!massCat(s)&&p!=='d'))) w=40 }
-    if(w) out.push([s,w]);
+function base(s,p){ /* ali pesem sploh sodi na to mesto: 0 ne, 1 da, 40 priložnostna */
+  const o=st.occ;
+  if(FIXED.includes(p)){if(!has(s,PCAT[p]))return 0;const t=norm(s.t);let w=t.startsWith(norm(PART[p]).split(' ')[0])||(p==='u'&&t.startsWith('kyrie'))||(p==='g'&&t.startsWith('gloria'))||(p==='a'&&t.includes('aleluja'))?60:1;if(o&&has(s,o))w*=3;return w}
+  if(p==='z'){if(o&&has(s,o)&&!massCat(s))return 40;return!massCat(s)&&(has(s,'slavilne')||has(s,'zaupanje'))?1:0}
+  if(o&&has(s,o)&&(has(s,PCAT[p])||(!massCat(s)&&p!=='d')))return 40;
+  return has(s,PCAT[p])?1:0;
+}
+const LOOSE={v:s=>s.tp>=2&&s.th.includes('slav'),d:s=>s.th.includes('dar')||s.th.includes('evh'),c:s=>s.th.includes('evh')||s.th.includes('zaup')||s.th.includes('ljub')||s.tp===1,z:s=>s.th.includes('slav')||s.th.includes('zaup'),k:s=>s.tp>=2&&(s.th.includes('slav')||s.th.includes('posl'))};
+function score(s,p,ctx){
+  let w=base(s,p);
+  /* pesem v izbranem slogu brez mašne kategorije: sme na mesto, če se ujema po temi in hitrosti */
+  if(!w&&!FIXED.includes(p)&&ctx.fam!=='X'&&s.f===ctx.fam&&!massCat(s)&&!s.c.some(c=>EXCL.includes(c))&&LOOSE[p](s))w=.5;
+  if(!w)return 0;
+  w*=wPop(s);
+  if(FIXED.includes(p)){if(ctx.ms)w*=s.ms===ctx.ms?400:1;return w}
+  const q=st.occ==='advent'||st.occ==='post';w*=(q?TEMPO_Q:TEMPO)[p][s.tp];
+  const th=THEME[p];for(const t of s.th)if(th[t])w*=th[t];
+  const f=ctx.fam;if(f!=='X'){if(s.f===f)w*=8;else if(f==='M'&&s.f==='O')w*=1;else if(st.occ&&has(s,st.occ))w*=.6;else w*=.1}
+  return w;
+}
+function pickFam(){
+  if(st.fam!=='A')return st.fam;
+  const seasonal=['advent','božič','post','velika noč','marija'].includes(st.occ);
+  if(st.occ==='otroške')return'O';
+  const r=Math.random();return seasonal?(r<.55?'L':r<.85?'M':'S'):(r<.3?'L':r<.7?'M':r<.95?'S':'T');
+}
+function pickMs(used){
+  const need=slots().filter(p=>'ugsj'.includes(p));if(!need.length)return'';
+  const g={};for(const s of SONGS){if(!s.ms||used.has(s.i)||!eligible(s))continue;for(const p of need)if(has(s,PCAT[p])){(g[s.ms]=g[s.ms]||{n:new Set(),w:0}).n.add(p);g[s.ms].w+=wPop(s)}}
+  const c=Object.entries(g).filter(([k,v])=>v.n.size>=Math.min(3,need.length));if(!c.length)return'';
+  let tot=0;const ws=c.map(([k,v])=>{const x=v.n.size*v.n.size*(1+v.w);tot+=x;return x});let r=Math.random()*tot;
+  for(let i=0;i<c.length;i++){r-=ws[i];if(r<=0)return c[i][0]}return c[0][0];
+}
+function choose(p,used,ctx){
+  let c=[];for(const s of SONGS){if(used.has(s.i)||!eligible(s))continue;const w=score(s,p,ctx);if(w>0)c.push([s,w])}
+  let relaxed='';
+  if(!FIXED.includes(p)){
+    if(ctx.fam!=='X'){const a=c.filter(([s])=>s.f===ctx.fam||(st.occ&&has(s,st.occ)));if(a.length>=3)c=a}
+    if(st.feel){const a=c.filter(([s])=>feelOf(s).includes(st.feel));if(a.length)c=a;else relaxed='razpoloženje'}
+    if(st.known){const a=c.filter(([s])=>pop(s)>=st.known);if(a.length)c=a;else relaxed=relaxed?relaxed+', znanost':'znanost'}
   }
-  return out;
-}
-function choose(p,used){
-  let c=cands(p,used), relaxed='';
-  const kn=x=>x.filter(([s])=>rOf(s)>=st.known);
-  let a=c.filter(([s])=>moodOk(s));
-  if(!a.length&&st.mood.length&&'vczk'.includes(p)){a=SONGS.filter(s=>!used.has(s.i)&&eligible(s)&&!massCat(s)&&moodOk(s)&&!has(s,'svetniki')).map(s=>[s,1])}
-  if(!a.length&&st.mood.length){a=c;relaxed='razpoloženje'}
-  if(st.known){const b=kn(a); if(b.length)a=b; else relaxed=relaxed?relaxed+' in znanost':'znanost'}
-  if(!a.length)return{i:-1,x:''};
-  let tot=0; const ws=a.map(([s,w])=>{const v=w*weight(s);tot+=v;return v}); let r=Math.random()*tot;
-  for(let k=0;k<a.length;k++){r-=ws[k]; if(r<=0)return{i:a[k][0].i,x:relaxed}}
-  return{i:a[a.length-1][0].i,x:relaxed};
+  if(!c.length)return{i:-1,x:''};
+  /* ostrimo izbor: vzamemo zgornjo polovico po oceni, da res pride tisto, kar paše */
+  c.sort((a,b)=>b[1]-a[1]);const top=c.slice(0,Math.max(6,Math.ceil(c.length*.5)));
+  let tot=0;for(const x of top)tot+=x[1];let r=Math.random()*tot;
+  for(const x of top){r-=x[1];if(r<=0)return{i:x[0].i,x:relaxed}}
+  return{i:top[0][0].i,x:relaxed};
 }
 function build(){
-  const old=st.set.filter(x=>x.l&&BYID[x.i]); const used=new Set(old.map(x=>x.i));
-  st.set=slots().map(p=>{const keep=old.find(x=>x.p===p); if(keep)return keep; const c=choose(p,used); if(c.i>0)used.add(c.i); return{p,i:c.i,l:false,x:c.x}});
+  const old=st.set.filter(x=>x.l&&BYID[x.i]);const used=new Set(old.map(x=>x.i));
+  const lockedFlex=old.find(x=>!FIXED.includes(x.p));
+  const ctx={fam:st.fam==='A'&&lockedFlex?BYID[lockedFlex.i].f:pickFam(),ms:''};
+  const lockedFix=old.find(x=>FIXED.includes(x.p)&&BYID[x.i].ms);ctx.ms=lockedFix?BYID[lockedFix.i].ms:pickMs(used);
+  st.famUsed=ctx.fam;st.ms=ctx.ms;
+  st.set=slots().map(p=>{const keep=old.find(x=>x.p===p);if(keep)return keep;const c=choose(p,used,ctx);if(c.i>0)used.add(c.i);return{p,i:c.i,l:false,x:c.x}});
   draw();
 }
-function swap(k){const used=new Set(st.set.map(x=>x.i)); const c=choose(st.set[k].p,used); if(c.i>0){st.set[k].i=c.i;st.set[k].x=c.x;draw()} else toast('Ni druge primerne pesmi')}
+function ctxNow(){return{fam:st.famUsed||'X',ms:st.ms||''}}
+function swap(k){const used=new Set(st.set.map(x=>x.i));const c=choose(st.set[k].p,used,ctxNow());if(c.i>0){st.set[k].i=c.i;st.set[k].x=c.x;draw()}else toast('Ni druge primerne pesmi')}
 function enc(n){let s='';do{s=B64[n%64]+s;n=Math.floor(n/64)}while(n>0);return s}
-function listUrl(){const ids=st.set.filter(x=>BYID[x.i]).map(x=>enc(x.i)); const t='Maša – '+OCC.find(o=>o[0]===st.occ)[1]; return SITE+'/list/'+encodeURIComponent(t)+'/b'+ids.join('.')}
-function text(){return 'Pesmi za mašo – '+OCC.find(o=>o[0]===st.occ)[1]+'\n'+st.set.map(x=>PART[x.p]+': '+(BYID[x.i]?BYID[x.i].t+' (št. '+x.i+')':'—')).join('\n')+'\n'+listUrl()}
-function meta(s){return [s.a,s.k,s.r].filter(Boolean).join(' · ')}
+function occName(){return OCC.find(o=>o[0]===st.occ)[1]}
+function listUrl(){const ids=st.set.filter(x=>BYID[x.i]).map(x=>enc(x.i));return SITE+'/list/'+encodeURIComponent('Maša – '+occName())+'/b'+ids.join('.')}
+function text(){return'Pesmi za mašo – '+occName()+'\n'+st.set.map(x=>PART[x.p]+': '+(BYID[x.i]?BYID[x.i].t+' (št. '+x.i+')':'—')).join('\n')+'\n'+listUrl()}
+function dots(n){return'●'.repeat(n)+'○'.repeat(5-n)}
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
 function draw(){
-  const box=$('set'); box.textContent='';
-  if(st.set.length){const h=document.createElement('h2');h.textContent='Predlog – '+OCC.find(o=>o[0]===st.occ)[1];box.append(h)}
+  const box=$('set');box.textContent='';$('board').hidden=!st.set.length;
+  $('b-occ').textContent=occName();
+  $('b-tag').textContent=[st.famUsed&&st.famUsed!=='X'?'slog: '+FAMN[st.famUsed]:'slog: mešano',st.fixed&&st.ms?'maša: '+st.ms:''].filter(Boolean).join(' · ');
   st.set.forEach((x,k)=>{
-    const s=BYID[x.i], d=document.createElement('div'); d.className='slot'+(FIXED.includes(x.p)?' fixed':'')+(x.l?' lock':'');
-    const p=document.createElement('div');p.className='p';p.textContent=PART[x.p];
-    let t; if(s){t=document.createElement('a');t.href=SITE+'/song/'+s.i;t.textContent=s.t+' ↗'}else{t=document.createElement('div');t.textContent='— ni predloga —'} t.className='t';
-    const mk=(txt,lab,fn,on)=>{const b=document.createElement('button');b.className='ib'+(on?' on':'');b.textContent=txt;b.setAttribute('aria-label',lab);b.onclick=fn;return b};
-    d.append(p,t,mk('↻','Drug predlog',()=>swap(k)),mk('✎','Izberi sam',()=>openPick(k)),mk('🔒','Zakleni',()=>{x.l=!x.l;draw()},x.l));
-    if(s){const n=document.createElement('div');n.className='n';const r=rOf(s);n.textContent='št. '+s.i+(meta(s)?' · '+meta(s):'')+(r?' · znanost '+r+(rOwn(s)?'':' (ocena AI)'):' · neocenjena')+(x.x?' · ni zadetka za: '+x.x:'');d.append(n)}
-    box.append(d);
+    const s=BYID[x.i],fx=FIXED.includes(x.p),d=el('div','slot'+(fx?' fixed':'')+(x.l?' lock':''));
+    const mid=el('div');mid.append(el('div','p',PART[x.p]));
+    const t=el('button','t',s?s.t:'ni predloga');if(s)t.onclick=()=>openEdit(s);mid.append(t);
+    if(s){const m=el('div','m');
+      if(!fx){m.append(el('span','',TPN[s.tp]));m.append(el('span','',STN[s.st]))}
+      if(s.k)m.append(el('span','',s.k.split(' (')[0]+(s.r?' · '+s.r:'')));
+      if(fx&&s.ms)m.append(el('span','',s.ms));
+      m.append(el('span','pop'+(pop(s)>=4?' hi':''),dots(pop(s))));
+      if(st.occ&&has(s,st.occ))m.append(el('span','hi',occName().toLowerCase()));
+      if(x.x)m.append(el('span','',x.x==='brez AI'?'dopolnjeno brez AI':'ni zadetka za: '+x.x));
+      mid.append(m)}
+    const acts=el('div','acts');const mk=(txt,lab,fn,on)=>{const b=el('button','ib'+(on?' on':''),txt);b.setAttribute('aria-label',lab);b.onclick=fn;return b};
+    acts.append(mk('↻','Drug predlog',()=>swap(k)),mk('✎','Izberi sam',()=>openPick(k)),mk('🔒','Zakleni',()=>{x.l=!x.l;draw()},x.l));
+    d.append(el('div','bar'),mid,acts);box.append(d);
   });
-  $('outrow').hidden=!st.set.length; $('open').href=listUrl(); save();
+  $('outrow').hidden=!st.set.length;$('open').href=listUrl();save();
 }
-function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2200)}
-function chips(el,items,get,set){el.textContent='';items.forEach(([v,l])=>{const b=document.createElement('button');b.className='chip'+(get(v)?' on':'');b.textContent=l;b.onclick=()=>{set(v);chips(el,items,get,set)};el.append(b)})}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2400)}
+function chips(elm,items,get,set,dot){elm.textContent='';items.forEach(it=>{const[v,l]=it;const b=el('button',(elm.classList.contains('seg')?'':'chip')+(get(v)?' on':''));if(dot){const d=el('span','dot');d.style.background=matchMedia('(prefers-color-scheme:dark)').matches?it[3]:it[2];b.append(d)}b.append(l);b.onclick=()=>{set(v);chips(elm,items,get,set,dot)};elm.append(b)})}
 function save(){try{localStorage.setItem('jub2-stanje',JSON.stringify(st))}catch(e){}}
-function head(){const n=[0,0,0,0];SONGS.forEach(s=>n[rOf(s)]++);$('rated').textContent=n[3]+' × 3, '+n[2]+' × 2, '+n[1]+' × 1 (tvojih popravkov: '+SONGS.filter(s=>rOwn(s)).length+')'}
+function head(){$('cnt').textContent='· '+SONGS.length+' pesmi · tvojih ocen '+SONGS.filter(s=>rOwn(s)).length}
 function norm(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
 function find(q,n){q=norm(q);const a=[],b=[];for(const s of SONGS){const t=norm(s.t);if(t.startsWith(q))a.push(s);else if(t.includes(q)||norm(s.a).includes(q))b.push(s)}return a.concat(b).slice(0,n)}
+function line(s){return[STN[s.st],TPN[s.tp],s.k.split(' (')[0],'št. '+s.i].filter(Boolean).join(' · ')}
 function item(s,fn){
-  const b=document.createElement('button');b.className='li';
-  const t=document.createElement('span');t.className='t';t.textContent=s.t;if(s.a){const a=document.createElement('span');a.className='a';a.textContent=s.a;t.append(a)}
-  const g=document.createElement('span');g.className='tg';const r=rOf(s);if(r){const i=document.createElement('i');if(rOwn(s))i.className='r';i.textContent=rOwn(s)?r:'~'+r;g.append(i)}
-  s.c.slice(0,3).forEach(n=>{const i=document.createElement('i');i.textContent=n.replace('maša - ','');g.append(i)});
-  b.append(t,g);b.onclick=fn;return b;
+  const b=el('button','li');b.append(el('span','t',s.t));
+  const o=rOwn(s);b.append(el('span','pp'+(o?' own':''),o?'moja '+o:dots(s.p)));
+  b.append(el('span','a',line(s)));b.onclick=fn;return b;
 }
+function season(){const o=OCC.find(x=>x[0]===st.occ);const r=document.documentElement.style;r.setProperty('--sea-l',o[2]);r.setProperty('--sea-d',o[3]);$('h1').textContent=o[1]}
 
-/* ---------- AI sestavi sklop iz opisa ---------- */
-let SAMPLE=null, aiBusy=false;
+/* ---------- AI ---------- */
+let SAMPLE=null,aiBusy=false;
 const GDEF='gemini-3.5-flash-lite';
 function gCfg(){try{return JSON.parse(localStorage.getItem('jub-gemini')||'{}')||{}}catch(e){return{}}}
-function showGemini(){$('aibox').hidden=false;$('gset').hidden=false;const c=gCfg();$('gmodel').value=c.model||GDEF;$('gkey').placeholder=c.key?'ključ je shranjen (vpiši novega za zamenjavo)':'Gemini API ključ';if(!c.key)$('gset').open=true;if(st.ai)$('ai-q').value=st.ai}
-$('gsave').onclick=()=>{const c=gCfg();const k=$('gkey').value.trim();if(k)c.key=k;c.model=$('gmodel').value.trim()||GDEF;try{localStorage.setItem('jub-gemini',JSON.stringify(c));$('gkey').value='';toast('Shranjeno');showGemini();$('gset').open=false}catch(e){toast('Shranjevanje ni uspelo')}};
+function showGemini(){$('aibox').hidden=false;$('gset').hidden=false;const c=gCfg();$('gmodel').value=c.model||GDEF;$('gkey').placeholder=c.key?'ključ je shranjen (vpiši novega za zamenjavo)':'Gemini API ključ';if(st.ai)$('ai-q').value=st.ai}
+$('gsave').onclick=()=>{const c=gCfg();const k=$('gkey').value.trim();if(k)c.key=k;c.model=$('gmodel').value.trim()||GDEF;try{localStorage.setItem('jub-gemini',JSON.stringify(c));$('gkey').value='';toast('Shranjeno');showGemini()}catch(e){toast('Shranjevanje ni uspelo')}};
 $('gdel').onclick=()=>{try{localStorage.removeItem('jub-gemini')}catch(e){}toast('Ključ izbrisan');showGemini()};
 async function initAi(){
   try{if(window.claude&&window.claude.use){SAMPLE=await window.claude.use('sample');if(SAMPLE){$('aibox').hidden=false;if(st.ai)$('ai-q').value=st.ai}return}}catch(e){}
   showGemini();
 }
 async function askGemini(prompt){
-  const c=gCfg(); if(!c.key){$('gset').open=true;const e=new Error('nokey');e.code='nokey';throw e}
+  const c=gCfg();if(!c.key){const e=new Error('nokey');e.code='nokey';throw e}
   const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(c.model||GDEF)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':c.key},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json',temperature:0.8}})});
   if(!r.ok){const e=new Error('http '+r.status);e.code=r.status===429?'rate_limited':r.status===400||r.status===403?'badkey':r.status===404?'badmodel':'http';throw e}
-  const j=await r.json(); const t=(((j.candidates||[])[0]||{}).content||{}).parts; const txt=t&&t[0]&&t[0].text||''; return JSON.parse(txt.replace(/^```(?:json)?|```$/g,'').trim());
+  const j=await r.json();const t=(((j.candidates||[])[0]||{}).content||{}).parts;const txt=t&&t[0]&&t[0].text||'';return JSON.parse(txt.replace(/^```(?:json)?|```$/g,'').trim());
 }
-function aiList(){return SONGS.filter(s=>rOwn(s)!==1).map(s=>s.i+'|'+s.t+'|'+s.c.map(c=>c.replace('maša - ','m:')).join(',')+'|'+(/ljudske/i.test(s.g)||has(s,'ljudske')?'L':/taiz/i.test(s.g)?'T':'M')+(minor(s)?'|mol':'')+(rOf(s)?'|z'+rOf(s):'')+(mOf(s)?'|'+MLAB[mOf(s)]:'')).join('\n')}
+function aiList(){return SONGS.filter(s=>rOwn(s)!==1).map(s=>[s.i,s.t,s.c.map(c=>c.replace('maša - ','m:')).join(','),STN[s.st],TPN[s.tp],s.k,'p'+pop(s),s.th.map(t=>THN[t]).join(','),s.ms?'maša:'+s.ms:''].join('|')).join('\n')}
 async function aiBuild(){
-  if(aiBusy)return; const q=$('ai-q').value.trim(); if(!q){toast('Napiši, kakšno mašo želiš');return}
-  aiBusy=true; const btn=$('ai-go'); btn.textContent='AI izbira …'; btn.disabled=true; st.ai=q;
+  if(aiBusy)return;const q=$('ai-q').value.trim();if(!q){toast('Napiši, kakšno mašo želiš');return}
+  aiBusy=true;const btn=$('ai-go');btn.textContent='AI izbira …';btn.disabled=true;st.ai=q;
   const locked=st.set.filter(x=>x.l&&BYID[x.i]).map(x=>x.p+'='+x.i).join(', ');
-  const prompt='Si izkušen vodja cerkvenega petja v Sloveniji. Iz spodnjega seznama pesmi (pesmarica Jubilate) sestavi sklop pesmi za mašo po želji uporabnika.\n\n'+
+  const prompt='Si izkušen vodja cerkvenega petja v Sloveniji. Iz spodnjega seznama pesmi (pesmarica Jubilate) sestavi sklop pesmi za mašo po želji uporabnika. Sklop naj bo glasbeno enoten: pesmi naj si bodo podobne po slogu, hitrost pa naj sledi poteku maše.\n\n'+
   'ŽELJA UPORABNIKA: """'+q+'"""\n\n'+
   'DELI MAŠE (ključ = pomen): v=vstop, '+(st.fixed?'u=Gospod usmili se, g=Slava, a=Aleluja, ':'')+'d=darovanje, '+(st.fixed?'s=Svet, j=Jagnje Božje, ':'')+'c=obhajilo, z=po obhajilu, k=sklep.\n'+
-  'PRAVILA:\n- Uporabi samo številke pesmi s seznama, vsako pesem največ enkrat.\n- Iz želje razberi liturgični čas ali priložnost. V adventu in postu izpusti g (Slava), v postu izpusti a (Aleluja).\n- Pesmi s kategorijo advent, božič, post, velika noč, marija ali svetniki uporabi samo, če ustrezajo priložnosti; ob taki priložnosti pa jim daj prednost.\n- Za u, g, a, s, j izberi pesem z ustrezno kategorijo (m:gospod usmili se, m:slava, m:aleluja, m:svet, m:jagnje božje). Za v, d, c, k daj prednost kategorijam m:vstopne, m:darovanjske, m:obhajilne, m:sklepne mašne, razen če priložnostna pesem bolje ustreza.\n- Znanost: z3 = pesem je dobro znana (velika prednost), z2 = srednje znana, z1 = malo znana (uporabi le, če ni boljše izbire ali jo uporabnik zahteva).\n- Oznake: L = cerkvena ljudska, M = mladinska, T = taizejska, mol = molovska tonaliteta; kategorije slavilne/otroške so praviloma vesele, zaupanje/taizejske mirne, spokorne/post žalostne.\n- Če uporabnik omeni naslov pesmi, jo obvezno vključi na najprimernejše mesto.\n'+
+  'PRAVILA:\n- Uporabi samo številke pesmi s seznama, vsako pesem največ enkrat.\n- Iz želje razberi liturgični čas ali priložnost. V adventu in postu izpusti g (Slava), v postu izpusti a (Aleluja).\n- Pesmi s kategorijo advent, božič, post, velika noč, marija ali svetniki uporabi samo, če ustrezajo priložnosti; ob taki priložnosti jim daj prednost.\n- Za u, g, a, s, j izberi pesem z ustrezno kategorijo (m:gospod usmili se, m:slava, m:aleluja, m:svet, m:jagnje božje) in, če se da, vse iz iste maše (polje maša:).\n- Za v, d, c, k daj prednost kategorijam m:vstopne, m:darovanjske, m:obhajilne, m:sklepne mašne, razen če priložnostna pesem bolje ustreza.\n- Hitrost: vstop zmerna ali živahna, darovanje in obhajilo mirna ali zmerna, po obhajilu mirna zahvalna, sklep živahna (v adventu in postu vse bolj umirjeno).\n- Slog: drži se enega sloga (ljudska / mladinska, Gen, duhovna / sodobna slavilna, Emanuel, Prenova / taizé), razen če uporabnik želi mešano.\n- Popularnost p1–p5: p5 je zelo znana. Daj veliko prednost p4 in p5, p1 uporabi le, če jo uporabnik zahteva.\n- Če uporabnik omeni naslov pesmi, jo obvezno vključi na najprimernejše mesto.\n'+
   (locked?'- Te pesmi so že zaklenjene, pusti jih na mestu (del=številka): '+locked+'\n':'')+
   '\nVrni SAMO JSON brez razlage: {"prilika":"advent|božič|post|velika noč|sveti duh|marija|svetniki|otroške|","pesmi":[{"del":"v","st":123}],"opomba":"en ali dva stavka v slovenščini, zakaj tak izbor in česa nisi našel"}\n\n'+
-  'SEZNAM (številka|naslov|kategorije|vrsta|mol|znanost|razpoloženje):\n'+aiList();
+  'SEZNAM (številka|naslov|kategorije|slog|hitrost|tonaliteta|popularnost|teme|maša):\n'+aiList();
   try{
     const out=SAMPLE?await SAMPLE.json(prompt,{modelTier:'default',cache:false}):await askGemini(prompt);
-    const arr=out&&Array.isArray(out.pesmi)?out.pesmi:[]; if(!arr.length)throw new Error('prazno');
+    const arr=out&&Array.isArray(out.pesmi)?out.pesmi:[];if(!arr.length)throw new Error('prazno');
     if(typeof out.prilika==='string'&&OCC.some(o=>o[0]===out.prilika))st.occ=out.prilika;
-    const order=Object.keys(PART), used=new Set(), set=[]; let bad=0;
-    const old=st.set.filter(x=>x.l&&BYID[x.i]);
-    arr.forEach(x=>{const p=String(x.del||''),i=+x.st; if(!PART[p]||set.some(y=>y.p===p))return; const keep=old.find(y=>y.p===p); if(keep){set.push(keep);used.add(keep.i);return} if(BYID[i]&&!used.has(i)){set.push({p,i,l:false,x:''});used.add(i)}else bad++});
+    const order=Object.keys(PART),used=new Set(),set=[];let bad=0;const old=st.set.filter(x=>x.l&&BYID[x.i]);
+    arr.forEach(x=>{const p=String(x.del||''),i=+x.st;if(!PART[p]||set.some(y=>y.p===p))return;const keep=old.find(y=>y.p===p);if(keep){set.push(keep);used.add(keep.i);return}if(BYID[i]&&!used.has(i)){set.push({p,i,l:false,x:''});used.add(i)}else bad++});
     old.forEach(k=>{if(!set.some(y=>y.p===k.p))set.push(k)});
-    slots().forEach(p=>{if(!set.some(y=>y.p===p)){const c=choose(p,used);if(c.i>0)used.add(c.i);set.push({p,i:c.i,l:false,x:'dopolnjeno brez AI'})}});
-    set.sort((a,b)=>order.indexOf(a.p)-order.indexOf(b.p)); st.set=set; ctl(); draw();
-    const n=$('ai-note'); n.hidden=false; n.textContent='AI'+(SAMPLE?'':' (Gemini)')+': '+String(out.opomba||'').slice(0,400)+(bad?' ('+bad+' neveljavnih številk sem izpustil.)':'');
-  }catch(e){const c=e&&e.code; toast(c==='nokey'?'Najprej vpiši Gemini ključ v nastavitvah AI':c==='badkey'?'Gemini je zavrnil ključ':c==='badmodel'?'Gemini tega modela ne pozna – popravi ime modela v nastavitvah':c==='rate_limited'?'Preveč zahtev (dnevna ali minutna omejitev) – počakaj':c==='not_granted'?'AI ni dovoljen za to stran':'AI ni vrnil uporabnega sklopa – poskusi znova'); if(c==='not_granted')$('aibox').hidden=true}
-  aiBusy=false; btn.textContent='AI naj sestavi'; btn.disabled=false;
+    const fl=set.filter(y=>!FIXED.includes(y.p)&&BYID[y.i]).map(y=>BYID[y.i].f),cnt={};fl.forEach(f=>cnt[f]=(cnt[f]||0)+1);
+    const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];st.famUsed=top&&top[1]>=fl.length*.6?top[0]:'X';
+    const fx=set.find(y=>FIXED.includes(y.p)&&BYID[y.i]&&BYID[y.i].ms);st.ms=fx?BYID[fx.i].ms:'';
+    slots().forEach(p=>{if(!set.some(y=>y.p===p)){const c=choose(p,used,ctxNow());if(c.i>0)used.add(c.i);set.push({p,i:c.i,l:false,x:'brez AI'})}});
+    set.sort((a,b)=>order.indexOf(a.p)-order.indexOf(b.p));st.set=set;ctl();season();draw();
+    const n=$('ai-note');n.hidden=false;n.textContent='AI'+(SAMPLE?'':' (Gemini)')+': '+String(out.opomba||'').slice(0,400)+(bad?' ('+bad+' neveljavnih številk sem izpustil.)':'');
+    $('board').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){const c=e&&e.code;toast(c==='nokey'?'Najprej vpiši Gemini ključ spodaj':c==='badkey'?'Gemini je zavrnil ključ':c==='badmodel'?'Gemini tega modela ne pozna, popravi ime modela':c==='rate_limited'?'Preveč zahtev, počakaj malo':c==='not_granted'?'AI ni dovoljen za to stran':'AI ni vrnil uporabnega sklopa, poskusi znova');if(c==='not_granted')$('aibox').hidden=true}
+  aiBusy=false;btn.textContent='AI naj sestavi';btn.disabled=false;
 }
 $('ai-go').onclick=aiBuild;
 
 /* ---------- hočem to pesem ---------- */
 function slotFor(s){
-  const order=slots(); for(const p of order) if(PCAT[p]&&has(s,PCAT[p])&&!(st.set.find(x=>x.p===p)||{}).l) return p;
-  for(const p of ['z','c','v','k']) if(order.includes(p)&&!(st.set.find(x=>x.p===p)||{}).l) return p; return null;
+  const order=slots();for(const p of order)if(PCAT[p]&&has(s,PCAT[p])&&!(st.set.find(x=>x.p===p)||{}).l)return p;
+  const pref=s.tp===3?['k','v','z','c']:s.tp===1?['c','z','v','k']:['z','c','v','k'];
+  for(const p of pref)if(order.includes(p)&&!(st.set.find(x=>x.p===p)||{}).l)return p;return null;
 }
 function want(s){
-  if(!st.set.length)build(); const p=slotFor(s); if(!p){toast('Vsa mesta so zaklenjena');return}
-  const x=st.set.find(y=>y.p===p); st.set.forEach(y=>{if(y!==x&&y.i===s.i){const c=choose(y.p,new Set(st.set.map(z=>z.i)));y.i=c.i}});
-  x.i=s.i;x.l=true;x.x='';$('qa').value='';$('qr').hidden=true;draw();toast(s.t+' → '+PART[p]);
+  if(!st.set.length)build();const p=slotFor(s);if(!p){toast('Vsa mesta so zaklenjena');return}
+  st.set.forEach(y=>{if(y.p!==p&&y.i===s.i)y.i=-1});
+  const x=st.set.find(y=>y.p===p);x.i=s.i;x.l=true;x.x='';$('qa').value='';$('qr').hidden=true;
+  build();toast(s.t+' → '+PART[p]+', ostalo prilagojeno');
 }
 $('qa').oninput=()=>{const q=$('qa').value.trim(),r=$('qr');r.textContent='';if(q.length<2){r.hidden=true;return}find(q,12).forEach(s=>r.append(item(s,()=>want(s))));r.hidden=!r.children.length};
 
@@ -347,73 +438,85 @@ $('qa').oninput=()=>{const q=$('qa').value.trim(),r=$('qr');r.textContent='';if(
 let pk=-1;
 function openPick(k){pk=k;$('pick-h').textContent='Izberi: '+PART[st.set[k].p];$('pq').value='';fillPick();$('pick').showModal()}
 function fillPick(){
-  const q=$('pq').value.trim(),p=st.set[pk].p,pl=$('pl');pl.textContent='';
-  let c=q?find(q,100):cands(p,new Set()).sort((a,b)=>b[1]*weight(b[0])-a[1]*weight(a[0])).map(x=>x[0]).slice(0,150);
+  const q=$('pq').value.trim(),p=st.set[pk].p,pl=$('pl');pl.textContent='';const ctx=ctxNow();
+  const c=q?find(q,100):SONGS.filter(eligible).map(s=>[s,score(s,p,ctx)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).map(x=>x[0]).slice(0,150);
   c.forEach(s=>pl.append(item(s,()=>{st.set[pk].i=s.i;st.set[pk].l=true;st.set[pk].x='';$('pick').close();draw()})));
 }
 $('pq').oninput=fillPick;
 
-/* ---------- ocenjevanje ---------- */
-const RGRP=[['all','Vse'],['mass','Mašne (vstop, darovanje …)'],['ljud','Ljudske'],['mlad','Mladinske'],['taize','Taizejske'],['otr','Otroške'],['seas','Advent, božič, post, velika noč'],['mar','Marijine']];
-let rg='all', rcur=null, rhist=[];
-function inGrp(s){return rg==='all'||(rg==='mass'&&massCat(s))||(rg==='seas'&&['advent','božič','post','velika noč'].some(c=>has(s,c)))||(rg==='mar'&&has(s,'marija'))||style(s).includes(rg)}
-function nextR(skip){const g=SONGS.filter(inGrp);const todo=g.filter(s=>!rOwn(s)&&!skip.has(s.i));$('rprog').textContent='Pregledal si v tej skupini: '+g.filter(s=>rOwn(s)).length+' / '+g.length;$('rbar').style.width=(g.length?100*g.filter(s=>rOwn(s)).length/g.length:0)+'%';return todo[0]||null}
-let rskip=new Set();
-function rateBtns(el,s,after){
-  el.textContent='';[[1,'Ne poznam'],[2,'Malo'],[3,'Dobro']].forEach(([v,l])=>{const b=document.createElement('button');const n=document.createElement('b');n.textContent=v;b.append(n,l);if(rOwn(s)===v)b.className='on';else if(!rOwn(s)&&s.p===v){b.style.borderColor='var(--acc)';b.style.background='var(--soft)'}b.onclick=()=>{setR(s,v);after()};el.append(b)});
+/* ---------- podrobnosti in ocenjevanje ---------- */
+function facts(box,s){
+  box.textContent='';const add=(t,hi)=>box.append(el('span',hi?'hi':'',t));
+  add('popularnost '+dots(s.p),s.p>=4);add(STN[s.st]);add(TPN[s.tp]);if(s.k)add(s.k);if(s.r)add(s.r);
+  s.th.forEach(t=>add(THN[t]));s.c.forEach(c=>add(c.replace('maša - ','')));if(s.pg)add('pesmarica str. '+s.pg);add('št. '+s.i);
 }
-function moodChips(el,s){chips(el,[['ves','Vesela'],['mir','Mirna'],['zal','Žalostna']],v=>mOf(s)===v,v=>setR(s,undefined,mOf(s)===v?'':{ves:'v',mir:'m',zal:'z'}[v]))}
+function links(box,s){
+  box.textContent='';const a=(h,t)=>{const x=el('a','',t);x.href=h;box.append(x)};
+  a(SITE+'/song/'+s.i,'Besedilo in akordi ↗');if(s.v)a('https://www.youtube.com/watch?v='+s.v,'Posnetek ▶');
+}
+function rateBtns(box,s,after){
+  box.textContent='';[[1,'Ne poznamo'],[2,'Malo'],[3,'Dobro']].forEach(([v,l])=>{const b=el('button');b.append(el('b','',v),l);if(rOwn(s)===v)b.className='on';else if(!rOwn(s)&&p3(s)===v)b.className='ai';b.onclick=()=>{setR(s,rOwn(s)===v?0:v);after()};box.append(b)});
+}
+function moodChips(box,s){chips(box,[['ves','Vesela'],['mir','Mirna'],['zal','Žalostna']],v=>mOf(s)===v,v=>setR(s,undefined,mOf(s)===v?'':{ves:'v',mir:'m',zal:'z'}[v]))}
+let ed=null;
+function openEdit(s){ed=s;$('e-t').textContent=s.t;$('e-a').textContent=s.a;facts($('e-f'),s);links($('e-l'),s);drawEdit();$('edit').showModal()}
+function drawEdit(){rateBtns($('e-b'),ed,drawEdit);moodChips($('e-m'),ed)}
+$('edit').addEventListener('close',()=>{if(!$('v-pesmi').hidden)drawList();if(st.set.length)draw()});
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+
+const RGRP=[['all','Vse'],['top','Najbolj popularne'],['mass','Mašne'],['L','Ljudske'],['M','Mladinske'],['S','Slavilne'],['T','Taizé'],['O','Otroške'],['seas','Advent, božič, post, velika noč'],['mar','Marijine']];
+let rg='top',rcur=null,rhist=[],rskip=new Set();
+function inGrp(s){return rg==='all'||(rg==='top'&&s.p>=4)||(rg==='mass'&&massCat(s))||(rg==='seas'&&['advent','božič','post','velika noč'].some(c=>has(s,c)))||(rg==='mar'&&has(s,'marija'))||s.f===rg}
+function nextR(){const g=SONGS.filter(inGrp).sort((a,b)=>b.p-a.p);const done=g.filter(s=>rOwn(s)).length;$('rprog').textContent='Pregledal si '+done+' od '+g.length;$('rbar').style.width=(g.length?100*done/g.length:0)+'%';return g.find(s=>!rOwn(s)&&!rskip.has(s.i))||null}
 function drawR(s){
-  rcur=s===undefined?nextR(rskip):s; $('rcard').hidden=!rcur; $('rdone').hidden=!!rcur; if(!rcur){nextR(rskip);return}
-  $('r-t').textContent=rcur.t;$('r-a').textContent=meta(rcur);$('r-c').textContent=[rcur.g].concat(rcur.c).filter(Boolean).join(' · ');$('r-l').href=SITE+'/song/'+rcur.i;$('r-ai').textContent=rOwn(rcur)?'Tvoja ocena: '+rOwn(rcur)+' (AI: '+rcur.p+')':'Ocena AI: '+rcur.p+' – '+['','malo znana','srednje znana','zelo znana'][rcur.p];
-  rateBtns($('r-b'),rcur,()=>{rhist.push(rcur.i);drawR()}); moodChips($('r-m'),rcur); nextR(rskip);
+  rcur=s===undefined?nextR():s;$('rcard').hidden=!rcur;$('rdone').hidden=!!rcur;if(!rcur){nextR();return}
+  $('r-t').textContent=rcur.t;$('r-a').textContent=rcur.a;facts($('r-f'),rcur);links($('r-l'),rcur);
+  rateBtns($('r-b'),rcur,()=>{rhist.push(rcur.i);drawR()});moodChips($('r-m'),rcur);nextR();
 }
-$('r-ok').onclick=()=>{if(rcur){setR(rcur,rOwn(rcur)||rcur.p);rhist.push(rcur.i)}drawR()};
+$('r-ok').onclick=()=>{if(rcur){setR(rcur,rOwn(rcur)||p3(rcur));rhist.push(rcur.i)}drawR()};
 $('r-skip').onclick=()=>{if(rcur){rskip.add(rcur.i);rhist.push(rcur.i)}drawR()};
 $('r-back').onclick=()=>{const id=rhist.pop();if(id){rskip.delete(id);drawR(BYID[id])}};
-
-$('bk-copy').onclick=()=>clip('JUB-OCENE:'+JSON.stringify(R),'Ocene skopirane – shrani si jih v zapiske');
-$('bk-in').onclick=async()=>{try{const t=(await navigator.clipboard.readText()).trim();if(!t.startsWith('JUB-OCENE:'))throw 0;const o=JSON.parse(t.slice(10));let n=0;for(const k in o){if(BYID[k]&&/^[0-3][vmz]?$/.test(o[k])){setR(BYID[k],+o[k][0],o[k].slice(1));n++}}toast('Uvoženih ocen: '+n);drawR()}catch(e){toast('V odložišču ni kopije ocen (ali brskalnik ne dovoli branja)')}};
+async function clip(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){toast('Kopiranje ni uspelo')}}
+$('bk-copy').onclick=()=>clip('JUB-OCENE:'+JSON.stringify(R),'Ocene skopirane, shrani si jih v zapiske');
+$('bk-in').onclick=async()=>{try{const t=(await navigator.clipboard.readText()).trim();if(!t.startsWith('JUB-OCENE:'))throw 0;const o=JSON.parse(t.slice(10));let n=0;for(const k in o){if(BYID[k]&&/^[0-3][vmz]?$/.test(o[k])){setR(BYID[k],+o[k][0],o[k].slice(1));n++}}toast('Uvoženih ocen: '+n);drawR()}catch(e){toast('V odložišču ni kopije ocen ali brskalnik ne dovoli branja')}};
 
 /* ---------- vse pesmi ---------- */
-let flt='',shown=60,ed=null;
-const FLT=[['','Vse'],['r0','Brez moje ocene'],['r3','Znanost 3'],['r2','Znanost 2'],['r1','Znanost 1'],['maša - vstopne','Vstopne'],['maša - darovanjske','Darovanjske'],['maša - obhajilne','Obhajilne'],['maša - sklepne mašne','Sklepne'],['advent','Advent'],['božič','Božič'],['post','Post'],['velika noč','Velika noč'],['sveti duh','Sveti Duh'],['marija','Marija'],['svetniki','Svetniki'],['slavilne','Slavilne'],['zaupanje','Zaupanje'],['spokorne','Spokorne'],['taizejske','Taizejske'],['otroške','Otroške'],['ljudske','Ljudske']];
-function rows(){const q=norm($('q').value.trim());return SONGS.filter(s=>(!q||norm(s.t).includes(q)||norm(s.a).includes(q))&&(!flt||(flt==='r0'?!rOwn(s):/^r\d$/.test(flt)?rOf(s)===+flt[1]:has(s,flt))))}
+let flt='',shown=60,sortBy='pop';
+const FLT=[['','Vse'],['own','Moje ocene'],['p5','Zelo znane'],['t3','Živahne'],['t1','Mirne'],['fL','Ljudske'],['fM','Mladinske'],['fS','Slavilne'],['fT','Taizé'],['fO','Otroške'],['maša - vstopne','Vstopne'],['maša - darovanjske','Darovanjske'],['maša - obhajilne','Obhajilne'],['maša - sklepne mašne','Sklepne'],['advent','Advent'],['božič','Božič'],['post','Post'],['velika noč','Velika noč'],['sveti duh','Sveti Duh'],['marija','Marija'],['svetniki','Svetniki'],['slavilne','Slavilne (kat.)'],['zaupanje','Zaupanje'],['spokorne','Spokorne']];
+function fOk(s){return!flt||(flt==='own'?rOwn(s)>0:flt==='p5'?pop(s)>=4:flt[0]==='t'&&flt.length===2?s.tp===+flt[1]:flt[0]==='f'&&flt.length===2?s.f===flt[1]:has(s,flt))}
+function rows(){const q=norm($('q').value.trim());const r=SONGS.filter(s=>(!q||norm(s.t).includes(q)||norm(s.a).includes(q))&&fOk(s));if(sortBy==='pop')r.sort((a,b)=>pop(b)-pop(a));return r}
 function drawList(){const r=rows(),L=$('list');L.textContent='';$('found').textContent=r.length+' pesmi';r.slice(0,shown).forEach(s=>L.append(item(s,()=>openEdit(s))));$('more').hidden=r.length<=shown}
-function openEdit(s){ed=s;$('e-t').textContent=s.t;$('e-a').textContent=[meta(s)].concat(s.c).filter(Boolean).join(' · ');$('e-l').href=SITE+'/song/'+s.i;drawEdit();$('edit').showModal()}
-function drawEdit(){rateBtns($('e-b'),ed,drawEdit);moodChips($('e-m'),ed)}
-$('edit').addEventListener('close',()=>{drawList();if(st.set.length)draw()});
-document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('q').oninput=()=>{shown=60;drawList()};$('more').onclick=()=>{shown+=120;drawList()};
-addEventListener('claude:export',e=>{if(!$('v-pesmi').hidden)e.detail.setRows('#list',rows().map(s=>({Pesem:s.t,'Št.':String(s.i),Avtor:s.a,Kategorije:s.c.join(', '),Znanost:String(rOf(s)||''),Povezava:SITE+'/song/'+s.i})))});
+addEventListener('claude:export',e=>{if(!$('v-pesmi').hidden)e.detail.setRows('#list',rows().map(s=>({Pesem:s.t,'Št.':String(s.i),Avtor:s.a,Slog:STN[s.st],Hitrost:TPN[s.tp],Tonaliteta:s.k,Popularnost:String(s.p),'Moja ocena':String(rOwn(s)||''),Kategorije:s.c.join(', '),Povezava:SITE+'/song/'+s.i})))});
 
 /* ---------- kontrole in zagon ---------- */
 function ctl(){
-  chips($('occ'),OCC,v=>st.occ===v,v=>{st.occ=v;build()});
-  chips($('mood'),MOOD,v=>st.mood.includes(v),v=>{st.mood=st.mood.includes(v)?st.mood.filter(x=>x!==v):st.mood.concat(v);build()});
+  chips($('occ'),OCC,v=>st.occ===v,v=>{st.occ=v;season();build()},true);
+  chips($('fam'),FAM,v=>st.fam===v,v=>{st.fam=v;build()});
+  chips($('feel'),FEEL,v=>st.feel===v,v=>{st.feel=v;build()});
   chips($('known'),KNOWN,v=>st.known===v,v=>{st.known=v;build()});
   $('fixed').checked=st.fixed;
+  chips($('sort'),[['pop','Po popularnosti'],['abc','Po abecedi']],v=>sortBy===v,v=>{sortBy=v;shown=60;drawList()});
   chips($('flt'),FLT,v=>flt===v,v=>{flt=v;shown=60;drawList()});
   chips($('rgrp'),RGRP,v=>rg===v,v=>{rg=v;rskip=new Set();drawR()});
 }
 $('fixed').onchange=e=>{st.fixed=e.target.checked;build()};
-$('go').onclick=build;
-async function clip(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){toast('Kopiranje ni uspelo')}}
+$('go').onclick=()=>{build();$('board').scrollIntoView({behavior:'smooth',block:'start'})};
 $('copy').onclick=()=>clip(text(),'Besedilo skopirano');
-$('copylink').onclick=()=>clip(listUrl(),'Povezava skopirana – prilepi jo v Jubilate → Uvozi seznam');
+$('copylink').onclick=()=>clip(listUrl(),'Povezava skopirana, prilepi jo v Jubilate → Uvozi seznam');
 function route(){const h=location.hash;const v=h==='#pesmi'?'pesmi':h==='#oceni'?'oceni':'sklop';['sklop','oceni','pesmi'].forEach(n=>{$('v-'+n).hidden=n!==v;$('tab-'+n).classList.toggle('on',n===v)});if(v==='pesmi')drawList();if(v==='oceni')drawR()}
 function refresh(){if(!SONGS.length)return;if(st.set.length)draw();route()}
 addEventListener('hashchange',route);
 async function start(){
   R=loadLocal();
-  try{const r=await fetch('songs.json');SONGS=await r.json()}catch(e){$('cnt').textContent='Seznama pesmi ni bilo mogoče naložiti –';return}
-  SONGS.forEach(s=>BYID[s.i]=s); $('cnt').textContent=SONGS.length; head();
+  try{const r=await fetch('songs.json');SONGS=await r.json()}catch(e){$('cnt').textContent='· seznama pesmi ni bilo mogoče naložiti';return}
+  SONGS.forEach(s=>{BYID[s.i]=s;s.th=s.th||[];s.c=s.c||[]});head();
   let s=null;try{s=JSON.parse(localStorage.getItem('jub2-stanje')||'null')}catch(e){}
-  if(s&&Array.isArray(s.set)&&Array.isArray(s.mood)&&s.set.every(x=>PART[x.p]))st=Object.assign(st,s);
-  ctl(); st.set.length?draw():build(); route(); initDb(); initAi();
+  if(s&&Array.isArray(s.set)&&s.set.every(x=>PART[x.p])){['occ','fixed','set','ai'].forEach(k=>{if(k in s)st[k]=s[k]});['fam','feel','known','famUsed','ms'].forEach(k=>{if(typeof s[k]===typeof st[k])st[k]=s[k]});if(!OCC.some(o=>o[0]===st.occ))st.occ='';if(![0,3,4].includes(st.known))st.known=0}
+  ctl();season();st.set.length&&st.set.every(x=>x.i<0||BYID[x.i])?draw():build();route();initDb();initAi();
 }
 start();
-/* namestitev na telefon: deluje samo, ko stran gostuje na lastnem naslovu (npr. GitHub Pages) */
+/* namestitev na telefon: samo, ko stran gostuje na lastnem naslovu (GitHub Pages) */
 try{if('serviceWorker' in navigator&&!/claude/.test(location.hostname)&&location.protocol==='https:'){const l=document.createElement('link');l.rel='manifest';l.href='manifest.json';document.head.append(l);navigator.serviceWorker.register('sw.js').catch(()=>{})}}catch(e){}
 </script>
 </body>
