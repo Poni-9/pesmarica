@@ -93,7 +93,9 @@ function page(){const s=song(S.cs);if(!s)return;const k=KEYS[S.ck],o=okey(s),v=S
  const set=(k.mol?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11]).map(x=>(x+k.p)%12),dot=(x,y,on)=>on<0?'':`<circle cx="${x}" cy="${y}" r="13" fill="${on?'#5b6871':'#4b93ff'}"/><text x="${x}" y="${y+4}" font-size="11.5" font-weight="700" fill="${on?'#fff':'#06142b'}" text-anchor="middle">${k.s[on]}</text>`;let h='';
  for(let q=0;q<2;q++)[0,2,4,5,7,9,11].forEach((n,i)=>{const x=(q*7+i)*40;h+=`<rect x="${x+1}" y="1" width="38" height="117" rx="4" fill="#e9ecee"/>`+dot(x+20,96,set.indexOf(n))});
  for(let q=0;q<2;q++)[[1,1],[3,2],[6,4],[8,5],[10,6]].forEach(([n,p])=>{const x=(q*7+p)*40-14;h+=`<rect x="${x}" y="1" width="28" height="74" rx="3" fill="#0b0d0f"/>`+dot(x+14,58,set.indexOf(n))});$('kb').innerHTML=h}
-const stop=()=>{$('pl').hidden=true;$('pl').removeAttribute('src')};
+// Predvajalnik je vsakič nov element: menjava naslova v istem bi dodala korak v zgodovino in pokvarila gumb nazaj
+const player=src=>{const o=$('pl'),n=o.cloneNode();n.removeAttribute('src');n.hidden=!src;if(src)n.src=src;o.replaceWith(n)};
+const stop=()=>player('');
 function newVid(id,L,k){const v=S.vid[id]={...S.vid[id]},have=new Set([...vids(song(id)).map(x=>x.i),...(v.hid||[])]),N=L.filter(x=>!have.has(x.i));if(N.length)v.L=[...N,...(v.L||[])].slice(0,12);if(k>=0&&okey(song(id)).k<0)v.k=k;v.at=Date.now();save();return N.length}
 
 // ---------- Gemini ----------
@@ -135,9 +137,9 @@ function other(){const g=(k,f)=>{try{return f(localStorage.getItem(k))||''}catch
 function sett(){$('gk').value='';$('gk').placeholder=S.gkey?'Ključ je shranjen':'Prilepi ključ';$('gdel').hidden=!S.gkey;const o=other();$('guse').hidden=!o;if(o)$('guse').textContent='Uporabi ključ iz '+o[0];$('auto').value=S.auto;$('gm').value=S.gmodel;for(const i of['both','norep','snd'])$(i).checked=S[i];$('scan').textContent=S.gkey?S.scan:'Za iskanje najprej vpiši ključ.'}
 const TN={pesmi:'Pesmi',dodaj:'Dodaj',duri:'Tonalitete',nast:'Nastavitve'};
 function tab(t){for(const i in TN)$(i).hidden=i!==t;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t));$('mh').textContent=TN[t];({pesmi:list,duri:keys,nast:sett,dodaj(){if(!S.gkey)$('as').textContent=ERR.no}})[t]();$('more').scrollTop=0}
-// Gumb nazaj na telefonu zapre stran
-const open=(id,push=true)=>{$(id).classList.add('on');if(push)history.pushState({pg:id},'')};
-addEventListener('popstate',()=>{const P=[...document.querySelectorAll('.pg.on')];const p=P.find(x=>x.id==='songp')||P[0];if(p){p.classList.remove('on');if(p.id==='songp'){stop();$('ed').hidden=true;list()}}wheels()});
+// Nazaj (puščica ali gumb na telefonu) od kjerkoli pelje naravnost na prvo stran, zato je v zgodovini vedno največ en korak
+const open=id=>{const first=!document.querySelector('.pg.on');$(id).classList.add('on');$(id).scrollTop=0;if(first)history.pushState({pg:1},'')};
+addEventListener('popstate',()=>{document.querySelectorAll('.pg.on').forEach(p=>p.classList.remove('on'));stop();$('ed').hidden=true;wheels()});
 $('plus').onclick=()=>{if(!adding){added=[];cands();$('as').textContent=''}tab('dodaj');open('more');setTimeout(()=>$('ask').focus(),280)};
 $('menu').onclick=()=>{tab('pesmi');open('more')};$('pick').onclick=()=>{cat='Vse';tab('pesmi');open('more')};
 $('res').onclick=()=>{if(WS.busy||WK.busy)return;$('vs').textContent='';tipReset();page();open('songp')};
@@ -147,7 +149,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(d.open){S.cs=d.open;save();sigS='';$('vs').textContent='';tipReset();page();open('songp')}
  else if(d.key){const c=new Set(S.keys||KEYS.map(k=>k.i));c.has(+d.key)?c.delete(+d.key):c.add(+d.key);if(!c.size){toast('Vsaj ena mora ostati.');return}S.keys=c.size===24?null:[...c];save();keys()}
  else if(d.kp){const L=KEYS.filter(k=>d.kp==='all'||(d.kp==='dur'?!k.mol:d.kp==='mol'?k.mol:k.acc<4)).map(k=>k.i);S.keys=L.length===24?null:L;save();keys()}
- else if(d.play){$('pl').src=`https://www.youtube-nocookie.com/embed/${d.play}?autoplay=1&playsinline=1&rel=0`;$('pl').hidden=false;$('pl').scrollIntoView({block:'center',behavior:'smooth'});const v=S.vid[S.cs];const x=v?.L?.find(x=>x.i===d.play);if(x?.nw){delete x.nw;save();page()}}
+ else if(d.play){player(`https://www.youtube-nocookie.com/embed/${d.play}?autoplay=1&playsinline=1&rel=0`);$('pl').scrollIntoView({block:'center',behavior:'smooth'});const v=S.vid[S.cs];const x=v?.L?.find(x=>x.i===d.play);if(x?.nw){delete x.nw;save();page()}}
  else if(d.best){const v=S.vid[S.cs]={...S.vid[S.cs]};v.best=v.best===d.best?'':d.best;save();page()}
  else if(d.hid){const v=S.vid[S.cs]={...S.vid[S.cs]};v.hid=[...(v.hid||[]),d.hid];save();page();toast('Posnetek odstranjen.')}});
 $('allb').onclick=()=>{const L=shown().map(s=>s.id),all=L.every(i=>S.on.includes(i));S.on=all?S.on.filter(i=>!L.includes(i)):[...new Set([...S.on,...L])];save();list()};
