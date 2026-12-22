@@ -20,7 +20,7 @@ button:disabled{opacity:.45;cursor:default}
 svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
 
 #home{height:100vh;height:100dvh;display:grid;grid-template-rows:44px auto auto auto;align-content:space-evenly;justify-items:center;padding:max(6px,env(safe-area-inset-top)) 0 max(10px,env(safe-area-inset-bottom));overflow:hidden}
-#menu{justify-self:end;margin-right:8px;width:48px;padding:0;display:grid;place-items:center;color:var(--mut)}
+#bar{width:100%;display:flex;justify-content:space-between;padding:0 8px}#bar button{min-width:48px;display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--mut);font-weight:600}#plus{color:var(--ink)!important}
 .w{aspect-ratio:1;position:relative}#ws{width:min(95vw,51dvh)}#wk{width:min(66vw,31dvh)}
 .w svg{width:100%;height:100%;display:block;overflow:visible;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.w svg:active{cursor:grabbing}
 .w svg:focus{outline:none}.w svg:focus-visible .rim{stroke:var(--acc)}
@@ -29,7 +29,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 #res b{display:block;font-size:clamp(21px,3.3dvh,34px);line-height:1.15;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #res span{color:var(--mut);font-size:clamp(15px,2dvh,19px)}#res span em{font-style:normal;color:var(--acc);font-weight:700}
 #empty{position:absolute;inset:0;display:grid;place-items:center}
-@media(orientation:landscape) and (min-width:640px){#home{grid-template:44px 1fr auto/1.35fr 1fr;align-items:center;align-content:stretch}#menu{grid-column:2}#ws{grid-area:1/1/3/2;width:min(55vw,80dvh)}#wk{grid-area:2/2;width:min(38vw,60dvh)}#res{grid-area:3/1/4/3;padding-bottom:10px}}
+@media(orientation:landscape) and (min-width:640px){#home{grid-template:44px 1fr auto/1.35fr 1fr;align-items:center;align-content:stretch}#bar{grid-column:2;justify-content:flex-end}#ws{grid-area:1/1/3/2;width:min(55vw,80dvh)}#wk{grid-area:2/2;width:min(38vw,60dvh)}#res{grid-area:3/1/4/3;padding-bottom:10px}}
 
 .pg{position:fixed;inset:0;background:var(--bg);overflow-y:auto;z-index:5;transform:translateX(100%);visibility:hidden;transition:transform .26s cubic-bezier(.2,.8,.2,1),visibility .26s}
 .pg.on{transform:none;visibility:visible}
@@ -64,7 +64,7 @@ summary{min-height:50px;display:flex;align-items:center;font-weight:600;cursor:p
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <main id="home">
- <button id="menu" aria-label="Meni"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h16M4 16h16"/></svg></button>
+ <div id="bar"><button id="plus"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Dodaj</button><button id="menu" aria-label="Meni"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h16M4 16h16"/></svg></button></div>
  <div class="w" id="ws"><svg viewBox="-306 -306 612 612" tabindex="0" role="button" aria-label="Kolo pesmi. Potegni ali pritisni preslednico."></svg><div id="empty" hidden><button class="p" id="pick">Izberi pesmi</button></div></div>
  <button id="res" aria-live="polite"><b id="rt"></b><span id="rk"></span></button>
  <div class="w" id="wk"><svg viewBox="-306 -306 612 612" tabindex="0" role="button" aria-label="Kolo tonalitet. Potegni ali pritisni preslednico."></svg></div>
@@ -76,8 +76,8 @@ summary{min-height:50px;display:flex;align-items:center;font-weight:600;cursor:p
  <div id="pesmi"><input class="f" id="q" type="search" placeholder="Išči" aria-label="Išči pesem"><div class="sc" id="cats"></div>
   <div class="r" style="justify-content:space-between;margin-top:0"><span class="m" id="cnt"></span><button class="b" id="allb"></button></div><div id="list"></div></div>
  <div id="dodaj" hidden>
-  <label class="l" for="ask" style="margin-top:0">Kaj bi rad igral?</label><textarea class="f" id="ask" rows="3" placeholder="Npr. Tisočkrat, Bodi z mano in 5 znanih od Abbe"></textarea>
-  <div class="r"><button class="p" id="find">Poišči z Gemini</button></div><p class="m" id="as" role="status" style="margin-top:10px"></p><div id="cands"></div><button class="p" id="addc" hidden style="margin-top:14px">Dodaj na kolo</button>
+  <label class="l" for="ask" style="margin-top:0">Kaj naj dodam?</label><textarea class="f" id="ask" rows="3" enterkeyhint="done" placeholder="10 slovenskih popevk&#10;ali: Imagine, Siva pot, Perfect"></textarea>
+  <div class="r"><button class="p" id="find" style="flex:1">Dodaj na kolo</button><button class="b" id="mic" hidden>Povej</button></div><p class="m" id="as" role="status" style="margin-top:10px"></p><div id="cands"></div>
   <details style="margin-top:22px"><summary>Dodaj ročno</summary><form id="man" style="padding-bottom:18px">
    <label class="l" for="mt">Naslov</label><input class="f" id="mt" required><label class="l" for="mb">Izvajalec</label><input class="f" id="mb"><label class="l" for="mk">Original</label><select class="f" id="mk"></select><label class="l" for="mu">YouTube povezava</label><input class="f" id="mu" inputmode="url"><div class="r"><button class="p">Dodaj na kolo</button></div></form></details></div>
  <div id="duri" hidden><p class="m" style="margin-bottom:12px">Obarvane so na kolesu.</p><div id="keys"></div><div class="r"><button class="b" data-kp="all">Vse</button><button class="b" data-kp="dur">Samo dur</button><button class="b" data-kp="mol">Samo mol</button><button class="b" data-kp="easy">Do 3 predznakov</button></div></div>
