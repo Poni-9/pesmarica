@@ -1,5 +1,5 @@
 // Pesmarica: service worker, da aplikacija deluje brez interneta.
-const CACHE = 'pesmarica-v22-masa';
+const CACHE = 'pesmarica-v23-kolo';
 const STATIC = 'pesmarica-static'; // pisave in knjižnice: ostanejo med posodobitvami
 const CORE = ['./', './index.html', './piano.js', './jazz.js', './manifest.webmanifest', './pdf.min.js', './pdf.worker.min.js', './pdf-lib.min.js', './icon-192.png', './icon-512.png'];
 
@@ -16,9 +16,9 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  // Sestavljalnik pesmi za mašo (mapa masa/) ima svoj service worker; tu ga pustimo pri miru,
+  // Sestavljalnik pesmi za mašo (masa/) in Kolo pesmi (kolo/) imata svoj service worker; tu ju pustimo pri miru,
   // sicer bi njegova stran prepisala shranjeni index.html pesmarice.
-  if (url.origin === location.origin && url.pathname.includes('/masa/')) return;
+  if (url.origin === location.origin && /\/(masa|kolo)\//.test(url.pathname)) return;
   if (req.mode === 'navigate') {
     const net = fetch(req).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); } return r; });
     e.respondWith(timed(net, 3500).catch(() => caches.match('./index.html').then(hit => hit || net)));
