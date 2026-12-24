@@ -89,10 +89,12 @@ for (const score of manifest.scores) assert(valid(JSON.parse(asset(score.playbac
      await page.waitForFunction(()=>document.querySelector('#spin').hidden && document.querySelectorAll('.pv canvas:not(.ink)').length>0).catch(async e=>{console.log(await page.locator('body').innerText());await page.screenshot({path:'/tmp/piano-failure.png'});throw e;});
      assert.equal(await page.locator('#playerbar').isVisible(),true);
      assert.equal(await page.locator('#pl-title').innerText(),score.title);
+     await page.click('#pl-more');
      assert.equal(await page.locator('[data-voice="0"]').innerText(),'Melodija');
      assert.equal(await page.locator('[data-voice="3"]').isVisible(),false);
      assert.equal(await page.locator('#pl-play').getAttribute('aria-label'),'Ustavi');
      await page.click('#pl-play');
+     if(!await page.locator('#pl-panel').isVisible())await page.click('#pl-more');
      if(i===0){
        await page.click('[data-pianomode="melody"]');
        for(const v of [0,1,2])assert.equal(await page.locator(`[data-voice="${v}"]`).getAttribute('aria-pressed'),v===0?'true':'false');
@@ -110,7 +112,7 @@ for (const score of manifest.scores) assert(valid(JSON.parse(asset(score.playbac
    await page.click('#qclear');await page.click('#tab-piano');await page.fill('#q','no such piano score');await page.waitForTimeout(150);assert.equal(await page.locator('.piano-row').count(),0);await page.click('#qclear');
    console.log('Checking phone layout');await page.setViewportSize({width:393,height:852});await page.click('#tab-piano');await page.screenshot({path:process.env.PIANO_SCREENSHOT||'/tmp/piano-mobile.png',fullPage:true});
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-   await page.click(`[data-pianoplay="p:${first.id}"]`);await page.click('#pl-play');
+   await page.click(`[data-pianoplay="p:${first.id}"]`);await page.click('#pl-play');await page.click('#pl-more');
    for(const selector of ['#pl-piano-modes','[data-voice="0"]','[data-voice="2"]']){const box=await page.locator(selector).boundingBox();assert(box.x>=0 && box.x+box.width<=394 && box.y+box.height<=852,selector+' mobile bounds');}
    const bounds=await page.locator('#playerbar .vb:visible').evaluateAll(bs=>bs.map(b=>{const r=b.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,overflow:b.scrollWidth>b.clientWidth+1};}));for(let i=0;i<bounds.length;i++){assert(!bounds[i].overflow,'voice label fits');for(let j=i+1;j<bounds.length;j++){const a=bounds[i],b=bounds[j];assert(a.x+a.w<=b.x+1||b.x+b.w<=a.x+1||a.y+a.h<=b.y+1||b.y+b.h<=a.y+1,'voice buttons do not overlap');}}assert(!/^-/.test(await page.locator('#pl-time').innerText()),'initial clock is nonnegative');await page.screenshot({path:'/tmp/piano-player-mobile.png'});await page.click('#r-back');
    await page.evaluate(()=>navigator.serviceWorker.ready);await page.waitForFunction(()=>!!navigator.serviceWorker.controller);

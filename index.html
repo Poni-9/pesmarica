@@ -153,12 +153,17 @@ button { cursor: pointer; }
 .txedit .row2 { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .txedit .row2 .btn[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
 .tx-glyph { font: 700 21px/1 Georgia, serif; }
-.playerbar { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 5; width: min(760px, calc(100% - 20px)); box-sizing: border-box; background: var(--glass); color: var(--glass-ink); border: 1px solid rgba(217,180,108,.25); border-radius: 18px; padding: 10px 12px; display: grid; gap: 8px; box-shadow: 0 12px 34px rgba(0,0,0,.35); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); transition: bottom .25s var(--ease); }
-#reader.quiet .playerbar { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+/* predvajalnik je ozka vrstica pod notami; stran se pomanjša nad njo, nastavitve se odprejo z gumbom */
+.playerbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; box-sizing: border-box; background: #14161b; color: var(--glass-ink); border-top: 1px solid rgba(217,180,108,.3); padding: 5px 12px calc(5px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; }
+.playerbar > * { flex: none; min-width: 0; }
+.playerbar[hidden] { display: none; }
+.playerbar .pl-panel { display: none; gap: 8px; padding: 8px 0 10px; }
+.playerbar.more:not(.nodata) .pl-panel { display: grid; }
+#reader.playing .botbar { bottom: var(--plh, 56px); }
 .playerbar .pl-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .playerbar .pl-title { flex: 1; min-width: 0; font-family: var(--f-title); font-size: 18px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .playerbar .pl-title b { font-family: var(--f-display); color: var(--glass-gold); margin-right: 4px; }
-.playerbar .pl-play { width: 54px; height: 54px; border-radius: 50%; border: 0; background: var(--glass-gold); color: #1b1608; display: grid; place-items: center; flex: none; }
+.playerbar .pl-play { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--glass-gold); color: #1b1608; display: grid; place-items: center; flex: none; }
 .playerbar .pl-play svg { width: 26px; height: 26px; }
 .playerbar input[type=range] { flex: 1; min-width: 80px; accent-color: var(--glass-gold); height: 30px; }
 .piano-row .row-main { grid-template-columns: 28px minmax(0, 1fr); gap: 10px; }
@@ -177,14 +182,15 @@ button { cursor: pointer; }
 .playerbar .grp > span b { display: block; font-family: var(--f-display); font-size: 18px; color: var(--glass-gold); font-variant-numeric: lining-nums tabular-nums; }
 .playerbar .sb { min-width: 40px; height: 40px; border: 0; border-radius: 10px; background: transparent; color: var(--glass-ink); font-size: 20px; font-weight: 600; }
 .playerbar .sb:active { background: rgba(255,255,255,.1); }
-.playerbar .vb { width: 40px; height: 40px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); background: transparent; color: var(--glass-ink); font-weight: 700; opacity: .45; }
+.playerbar .sb.tx { font-size: 14px; padding: 0 12px; border: 1px solid rgba(255,255,255,.14); }
+.playerbar .vb { min-width: 40px; padding: 0 10px; white-space: nowrap; height: 40px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); background: transparent; color: var(--glass-ink); font-weight: 700; opacity: .45; }
 .playerbar .vb[aria-pressed="true"] { opacity: 1; border-color: var(--glass-gold); }
 .playerbar .vb.solo { background: var(--glass-gold); color: #1b1608; }
 .playerbar .sb[aria-pressed="true"] { color: var(--glass-gold); background: rgba(217,180,108,.14); }
-.playerbar .pl-ctrl { flex-wrap: wrap; justify-content: space-between; row-gap: 6px; }
+.playerbar .pl-ctrl { flex-wrap: wrap; justify-content: flex-start; gap: 8px; }
 .playerbar .pl-src { font-size: 12px; opacity: .6; }
 .playerbar .pl-none { display: none; font-size: 15px; line-height: 1.45; opacity: .9; }
-.playerbar.nodata .pl-none { display: block; }
+.playerbar.nodata .pl-none { display: block; flex: 1; padding: 4px 0; }
 .playerbar.nodata .pl-has { display: none; }
 .playerbar .pl-none .btn { margin-top: 8px; background: rgba(255,255,255,.08); color: var(--glass-ink); border-color: rgba(255,255,255,.2); min-height: 42px; }
 #reader.playing .penbar { display: none; }
@@ -310,7 +316,7 @@ button { cursor: pointer; }
 .field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 14px; }
 .field input { height: 50px; border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; background: var(--bg); font-size: 18px; font-weight: 400; }
 .sheet .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
-.toast { position: fixed; left: 50%; top: calc(18px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 200; background: rgba(16,17,23,.94); color: #efeadf; border: 1px solid rgba(217,180,108,.3); padding: 12px 20px; border-radius: 14px; font-weight: 500; max-width: calc(100% - 32px); box-sizing: border-box; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
+.toast { pointer-events: none; position: fixed; left: 50%; top: calc(18px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 200; background: rgba(16,17,23,.94); color: #efeadf; border: 1px solid rgba(217,180,108,.3); padding: 12px 20px; border-radius: 14px; font-weight: 500; max-width: calc(100% - 32px); box-sizing: border-box; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
 .drop { position: fixed; inset: 0; z-index: 150; background: color-mix(in srgb, var(--gold) 20%, transparent); border: 3px dashed var(--gold); display: grid; place-items: center; font-family: var(--f-display); font-size: 28px; color: var(--ink); }
 @media (max-width: 600px) {
   .row-main { grid-template-columns: 54px 1fr; }
@@ -377,18 +383,24 @@ button { cursor: pointer; }
     <button class="planbtn" id="r-plan-next" aria-label="Naslednja pesem v razporedu">Naslednja ›</button>
   </div>
   <div class="playerbar" id="playerbar" hidden>
-    <div class="pl-row"><div class="pl-title" id="pl-title"></div><button class="sb" id="pl-close" aria-label="Zapri predvajalnik">×</button></div>
-    <div class="pl-none">Za to pesem še ni zapisa not, zato je še ne morem zaigrati.<br><button class="btn" id="pl-load">Naloži note te pesmi (MusicXML)</button></div>
-    <div class="pl-row pl-has"><button class="pl-play" id="pl-play" aria-label="Zaigraj"></button><input type="range" id="pl-seek" min="0" max="1" step="0.01" value="0" aria-label="Položaj"><span class="pl-time" id="pl-time"></span></div>
-    <div class="pl-row pl-ctrl pl-has">
-      <div class="grp"><button class="sb" data-bpm="-4" aria-label="Počasneje">−</button><span>tempo<b id="pl-bpm"></b></span><button class="sb" data-bpm="4" aria-label="Hitreje">+</button></div>
-      <div class="grp"><button class="sb" data-tr="-1" aria-label="Nižje za pol tona">−</button><span>tonovsko<b id="pl-tr">0</b></span><button class="sb" data-tr="1" aria-label="Višje za pol tona">+</button></div>
-      <div class="grp" id="pl-piano-modes" hidden aria-label="Način vaje"><button class="vb" data-pianomode="melody">Samo melodija</button><button class="vb" data-pianomode="all">Vse</button></div>
-      <div class="grp" aria-label="Glasovi"><button class="vb" data-voice="0">S</button><button class="vb" data-voice="1">A</button><button class="vb" data-voice="2">T</button><button class="vb" data-voice="3">B</button></div>
-      <button class="sb" id="pl-loop" aria-label="Ponavljaj" aria-pressed="false">⟳</button>
-      <button class="sb" id="pl-follow" aria-label="Ob listanju samodejno zaigraj naslednjo pesem" title="Ob listanju samodejno zaigraj pesem na novi strani" aria-pressed="true">⇥</button>
+    <div class="pl-panel pl-has" id="pl-panel">
+      <div class="pl-title" id="pl-title"></div>
+      <div class="pl-row pl-ctrl">
+        <div class="grp"><button class="sb" data-bpm="-4" aria-label="Počasneje">−</button><span>tempo<b id="pl-bpm"></b></span><button class="sb" data-bpm="4" aria-label="Hitreje">+</button></div>
+        <div class="grp"><button class="sb" data-tr="-1" aria-label="Nižje za pol tona">−</button><span>tonovsko<b id="pl-tr">0</b></span><button class="sb" data-tr="1" aria-label="Višje za pol tona">+</button></div>
+        <div class="grp" id="pl-piano-modes" hidden aria-label="Način vaje"><button class="vb" data-pianomode="melody">Samo melodija</button><button class="vb" data-pianomode="all">Vse</button></div>
+        <div class="grp" aria-label="Glasovi"><button class="vb" data-voice="0">S</button><button class="vb" data-voice="1">A</button><button class="vb" data-voice="2">T</button><button class="vb" data-voice="3">B</button></div>
+        <button class="sb tx" id="pl-loop" aria-pressed="false">Ponavljaj</button>
+        <button class="sb tx" id="pl-follow" title="Ob listanju samodejno zaigraj pesem na novi strani" aria-pressed="true">Igraj ob listanju</button>
+      </div>
+      <div class="pl-src" id="pl-src"></div>
     </div>
-    <div class="pl-src pl-has" id="pl-src"></div>
+    <div class="pl-row" id="pl-main">
+      <button class="pl-play pl-has" id="pl-play" aria-label="Zaigraj"></button><input class="pl-has" type="range" id="pl-seek" min="0" max="1" step="0.01" value="0" aria-label="Položaj"><span class="pl-time pl-has" id="pl-time"></span>
+      <div class="pl-none">Za to pesem še ni zapisa not, zato je še ne morem zaigrati.<br><button class="btn" id="pl-load">Naloži note te pesmi (MusicXML)</button></div>
+      <button class="sb pl-has" id="pl-more" aria-label="Nastavitve predvajanja" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.4"/><circle cx="8" cy="16" r="2.4"/></svg></button>
+      <button class="sb" id="pl-close" aria-label="Zapri predvajalnik">×</button>
+    </div>
   </div>
   <div class="penbar" id="penbar" hidden>
     <button class="ib" data-tool="pen:#16161a" aria-label="Črno pisalo"><span class="dot" style="background:#16161a"></span></button>
@@ -1546,6 +1558,21 @@ function planStep(d) {
   if (i < 0 || i >= seq.length) { toast(i < 0 ? 'To je prva skladba' : 'Konec'); return; }
   S.play.idx = i; const s = songByKey(seq[i].key); if (s) openSong(s, true);
 }
+// Polnočnica: poteg na koncu pesmi odpre naslednjo, na začetku prejšnjo (na njeni zadnji strani)
+let stepBusy = false;
+function edgeSong(dir) {
+  if (!S.play || S.play.kind !== 'set' || !String(S.play.id).startsWith('polnocnica') || !R.pdf) return null;
+  const seq = playSeq(), cur = seq[S.play.idx], to = seq[S.play.idx + dir]; if (!cur || !to) return null;
+  const rg = songRange(songByKey(cur.key)); if (!rg) return null;
+  const vis = visible(); if (!vis.length) return null;
+  if (dir > 0 ? vis[vis.length - 1] < rg.to : vis[0] > rg.from) return null;
+  const s = songByKey(to.key), t = songRange(s); return t ? { s, doc: t.doc, page: dir > 0 ? t.from : t.to } : null;
+}
+function stepSong(dir, e) {
+  stepBusy = true; S.play.idx += dir; R.focus = e.s;
+  strip.style.transition = 'none'; strip.style.transform = 'translate3d(0,0,0)';
+  openReader(e.doc.id, e.page).finally(() => { stepBusy = false; });
+}
 function updatePlanBar() {
   const on = !!(S.play && R.open);
   reader.classList.toggle('inplan', on);
@@ -1837,11 +1864,21 @@ function plStop() { PL.playing = false; clearInterval(PL.timer); silence(); PL.p
 function plSeek(p, keep) { const was = PL.playing || keep; if (PL.playing) { clearInterval(PL.timer); silence(); PL.playing = false; } PL.pos = Math.max(0, Math.min(p, PL.data.len)); if (was) plStart(PL.pos); else plUi(); }
 function plRestartIfPlaying() { if (PL.playing) plSeek(curPos(), true); else plUi(); }
 const fmtT = sec => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+// prostor za predvajalnik: note se pomanjšajo nad vrstico, da ničesar ne prekrije
+let plH = 0;
+function plFit() {
+  const bar = $('#playerbar'), cs = getComputedStyle(bar);
+  const h = bar.hidden ? 0 : Math.ceil($('#pl-main').offsetHeight + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + 1);
+  if (h === plH) return; plH = h;
+  stage.style.bottom = h ? h + 'px' : ''; reader.style.setProperty('--plh', h + 'px');
+  if (R.open && R.pdf) { R.views.clear(); show(R.page, true); }
+}
+function plMore(on) { $('#playerbar').classList.toggle('more', on); $('#pl-more').setAttribute('aria-expanded', on); }
 function plUi() {
   const bar = $('#playerbar'); if (!bar || bar.hidden) return;
   const d = PL.data, s = PL.song; bar.classList.toggle('piano', !!isPiano(s)); $('#pl-piano-modes').hidden = !isPiano(s) || !d;
   $('#pl-title').innerHTML = s ? `${s.num ? `<b>${numLabel(s.num)}</b> ` : ''}${esc(s.title)}` : '';
-  bar.classList.toggle('nodata', !d);
+  bar.classList.toggle('nodata', !d); plFit();
   if (!d) return;
   const p = curPos(), bs = beatSec();
   $('#pl-play').innerHTML = PL.playing ? ICON_PAUSE : ICON_PLAY; $('#pl-play').setAttribute('aria-label', PL.playing ? 'Ustavi' : 'Zaigraj');
@@ -1861,7 +1898,7 @@ function openPlayer(s) {
   PL.song = s; PL.data = notesFor(s); if (PL.data) PL.pos = Math.min(PL.pos, PL.data.len);
   $('#playerbar').hidden = false; reader.classList.add('playing'); $('#r-play').setAttribute('aria-pressed', 'true'); plUi(); showChrome();
 }
-function closePlayer() { plStop(); $('#playerbar').hidden = true; reader.classList.remove('playing'); $('#r-play').setAttribute('aria-pressed', 'false'); }
+function closePlayer() { plStop(); plMore(false); $('#playerbar').hidden = true; plFit(); reader.classList.remove('playing'); $('#r-play').setAttribute('aria-pressed', 'false'); }
 async function importSongXml(file, s) {
   try {
     const buf = await file.arrayBuffer();
@@ -2633,7 +2670,9 @@ function markFocus() {
 const DUR = 280;
 function turn(dir, fromDx = 0) {
   if (!R.pdf) return;
+  if (stepBusy) { settle(); return; }
   if (R.anim) finishTurn();
+  const es = edgeSong(dir); if (es) { stepSong(dir, es); return; }
   const target = R.page + dir * step();
   if (target < 1 || target > N()) { settle(); bump(dir); return; }
   if (reduced) { strip.style.transform = ''; rotate(dir); return; }
@@ -2746,7 +2785,7 @@ stage.addEventListener('pointermove', e => {
   }
   if (!g.drag && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) g.drag = true;
   if (g.drag) {
-    const atEdge = (dx > 0 && R.page <= 1) || (dx < 0 && R.page + step() > N());
+    const atEdge = ((dx > 0 && R.page <= 1) || (dx < 0 && R.page + step() > N())) && !edgeSong(dx < 0 ? 1 : -1);
     g.dx = atEdge ? dx * 0.25 : dx;
     strip.style.transition = 'none';
     strip.style.transform = `translate3d(${g.dx}px,0,0)`;
@@ -2971,8 +3010,9 @@ $('#r-play').addEventListener('click', () => {
   if (vs.length > 1) { songActions(vs, 'play'); showChrome(); return; }
   const s = vs[0] || currentSong(); if (s) openPlayer(s); else toast('Na tej strani ni pesmi iz kazala');
 });
-$('#pl-close').addEventListener('click', () => { closePlayer(); showChrome(); });
-$('#pl-play').addEventListener('click', () => { if (!PL.data) return; if (PL.playing) plPause(); else { if (PL.pos >= PL.data.len - 0.01) PL.pos = 0; plStart(PL.pos); } showChrome(); });
+$('#pl-close').addEventListener('click', e => { e.stopPropagation(); closePlayer(); showChrome(); });
+$('#pl-more').addEventListener('click', () => plMore(!$('#playerbar').classList.contains('more')));
+$('#pl-play').addEventListener('click', () => { if (!PL.data) return; if (PL.playing) plPause(); else { if (PL.pos >= PL.data.len - 0.01) PL.pos = 0; plStart(PL.pos); clearTimeout(R.quietT); reader.classList.add('quiet'); plMore(false); } });
 $('#pl-seek').addEventListener('input', e => { if (!PL.data) return; const p = +e.target.value; if (PL.playing) plSeek(p); else { PL.pos = p; plUi(); } });
 $('#pl-loop').addEventListener('click', () => { S.settings.loop = !S.settings.loop; saveMeta(); plUi(); });
 $('#pl-follow').addEventListener('click', () => { S.settings.follow = S.settings.follow === false; saveMeta(); plUi(); toast(S.settings.follow ? 'Ob listanju se zaigra pesem na novi strani' : 'Ob listanju predvajanje ostane pri tej pesmi'); });
@@ -2993,7 +3033,6 @@ $('#playerbar').addEventListener('click', e => {
     if (m.size >= (PL.data?.voices || 4)) m.delete(v);
     prefs.mute = [...m]; saveMeta(); plRestartIfPlaying();
   }
-  showChrome();
 });
 // dolg pritisk na glas = poudari samo ta glas (za učenje svojega glasu)
 $('#playerbar').addEventListener('pointerdown', e => {
