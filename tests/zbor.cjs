@@ -7,7 +7,7 @@ const pdf = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 
 const part = (id, name, notes) => `<part id="${id}">` + notes.map((n, i) => `<measure number="${i + 1}">${i ? '' : '<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>'}<note><pitch><step>${n[0]}</step><octave>${n[1]}</octave></pitch><duration>4</duration></note></measure>`).join('') + '</part>';
 const xml = (names) => `<?xml version="1.0"?><score-partwise version="4.0"><part-list>${names.map((n, i) => `<score-part id="P${i}"><part-name>${n}</part-name></score-part>`).join('')}</part-list>` +
   part('P0', 'S', [['E', 5], ['D', 5]]) + part('P1', 'A', [['C', 5], ['B', 4]]) + part('P2', 'T', [['G', 3], ['G', 3]]) + part('P3', 'B', [['C', 3], ['G', 2]]) + '</score-partwise>';
-let rev = 'r1', full = xml(['S', 'A', 'T', 'B']);
+let setRev = '1', rev = 'r1', full = xml(['S', 'A', 'T', 'B']);
 (async () => {
   const server = http.createServer((req, res) => {
     let n = decodeURIComponent(new URL(req.url, 'http://x').pathname); if (n === '/') n = '/index.html';
@@ -21,7 +21,7 @@ let rev = 'r1', full = xml(['S', 'A', 'T', 'B']);
     await ctx.route('https://api.github.com/**', r => {
       const p = new URL(r.request().url()).pathname.replace('/repos/T/zbor-note', '');
       if (p === '/contents/scores.json') return r.fulfill({ body: JSON.stringify([{ id: 'zr-test', title: 'Test zbor', comp: 'X', pages: 1, pdf: 'scores/zr-test.pdf', rev }]) });
-      if (p === '/contents/sets.json') return r.fulfill({ body: JSON.stringify([{ id: 'set-1', name: 'Testni nastop', date: '2026-12-24', items: ['z:zr-test#Uvod', 'z:zr-test#Darovanje', 'z:zr-test#Konec'] }]) });
+      if (p === '/contents/sets.json') return r.fulfill({ body: JSON.stringify([{ id: 'set-1', name: 'Testni nastop', rev: setRev, date: '2026-12-24', items: [setRev === '2' ? 'z:zr-test#Uvod – popravljen' : 'z:zr-test#Uvod', 'z:zr-test#Darovanje', setRev === '2' ? 'c:301#Konec' : 'z:zr-test#Konec'], prev: [['z:zr-test', 'z:zr-test', 'z:zr-test']] }]) });
       if (p === '/contents/scores/zr-test.pdf') return r.fulfill({ body: pdf });
       if (p === '/contents/out/zr-test') return r.fulfill({ body: JSON.stringify([{ name: '1.musicxml' }, { name: 'full.musicxml' }]) });
       if (p === '/contents/out/zr-test/full.musicxml') return r.fulfill({ body: full });
@@ -49,8 +49,10 @@ let rev = 'r1', full = xml(['S', 'A', 'T', 'B']);
     assert.deepEqual(await page.locator('.setlab').allTextContents(), ['Uvod', 'Darovanje', 'Konec']);
     await page.click('[data-setplayat="0"]'); await page.waitForFunction(() => document.querySelector('#r-sub').textContent.startsWith('Uvod · 1/3'));
     await page.click('#r-plan-next'); await page.waitForFunction(() => document.querySelector('#r-sub').textContent.startsWith('Darovanje · 2/3'));
-    await page.reload(); await page.click('#tab-zbor'); await page.waitForTimeout(2500);
+    setRev = '2'; await page.reload(); await page.click('#tab-zbor'); await page.waitForTimeout(2500);
     assert.equal(await page.locator('[data-editset="set-1"]').count(), 1, 'nastop se ne podvoji');
+    await page.click('[data-editset="set-1"]'); assert.equal(await page.locator('.setlab').first().textContent(), 'Uvod – popravljen');
+    assert.ok((await page.locator('.setrow2').nth(2).textContent()).includes('Maša 5'), 'zamenjana skladba');
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ passed: true, voices: d1.names, revision: true }));
   } finally { await browser.close(); server.close(); }
