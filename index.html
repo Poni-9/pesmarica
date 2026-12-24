@@ -1552,7 +1552,7 @@ function updatePlanBar() {
   if (!on) return;
   const seq = playSeq();
   const cur = seq[S.play.idx], nx = seq[S.play.idx + 1];
-  $('#r-plan-next').textContent = nx ? `${nx.slot.t} ›` : 'Konec';
+  $('#r-plan-next').textContent = nx ? `${nx.slot.t.split(' – ')[0]} ›` : 'Konec';
   $('#r-plan-next').disabled = !nx;
   $('#r-plan-prev').disabled = S.play.idx <= 0;
   if (cur) $('#r-sub').textContent = `${cur.slot.t} · ${S.play.idx + 1}/${seq.length}` + ($('#r-sub').textContent ? ' · ' + $('#r-sub').textContent : '');
@@ -2170,13 +2170,21 @@ async function zSync() {
     if (sr.ok) {
       const seen = S.settings.zSets = S.settings.zSets || {};
       for (const it of await sr.json()) {
-        if (!it || !it.id || !Array.isArray(it.items) || seen[it.id] || S.sets.some(x => x.id === it.id)) continue;
+        if (!it || !it.id || !Array.isArray(it.items)) continue;
+        const have = S.sets.find(x => x.id === it.id);
+        // nova revizija zamenja nastop le, če ga uporabnik ni spreminjal (enak je zdajšnjemu ali prejšnjemu iz repozitorija)
+        if (have && seen[it.id] !== (it.rev || '1')) {
+          const cur = have.items.map(baseKey).join();
+          if ([it.items, ...(it.prev || [])].some(a => a.map(baseKey).join() === cur)) { have.items = it.items.map(String); ns++; }
+          seen[it.id] = it.rev || '1'; continue;
+        }
+        if (have || seen[it.id]) continue;
         S.sets.push({ id: it.id, name: it.name || 'Nastop', date: it.date || '', items: it.items.map(String) }); seen[it.id] = it.rev || '1'; ns++;
       }
       if (ns) saveMeta();
     }
     if (re) { await saveNotes(); toast(`Posodobljene note za zbor: ${re}`); }
-    if (n || re || ns) { buildSongs(); render(); if (ns) toast('Dodan nov nastop v zavihku Zbor'); else if (n) toast(`Prenesenih skladb za zbor: ${n}`); }
+    if (n || re || ns) { buildSongs(); render(); if (ns) toast('Nastop v zavihku Zbor je pripravljen'); else if (n) toast(`Prenesenih skladb za zbor: ${n}`); }
   } catch {} finally { zSyncing = false; }
 }
 async function zPoll() {
