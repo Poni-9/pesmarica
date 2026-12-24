@@ -16,7 +16,15 @@
 <script>
 window.NOTNIK_WORKER = 'pdf.worker.min.js';
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  // nova različica se naloži sama, a samo kmalu po odprtju aplikacije in nikoli, ko so note odprte ali kaj pišeš
+  let reg = null, seenAt = Date.now(), done = false; const had = !!navigator.serviceWorker.controller;
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(x => { reg = x; }).catch(() => {}));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { seenAt = Date.now(); if (reg) reg.update().catch(() => {}); } });
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    const rd = document.getElementById('reader'), md = document.getElementById('modal-root'), a = document.activeElement;
+    if (!had || done || Date.now() - seenAt > 30000 || !rd || !rd.hidden || (md && md.firstChild) || (a && a.matches('input, textarea'))) return;
+    done = true; location.reload();
+  });
 }
 </script>
 </head>
@@ -1595,7 +1603,6 @@ function edgeSong(dir) {
 function stepSong(e) {
   if (S.play && e.idx != null) S.play.idx = e.idx;
   strip.style.transition = 'none'; strip.style.transform = 'translate3d(0,0,0)';
-  R.calm = true; // na novi skladbi se vidijo samo note, brez vrstic
   if (!e.doc) { openSong(e.s); return; }
   stepBusy = true; R.focus = e.s;
   openReader(e.doc.id, e.page).finally(() => { stepBusy = false; });
@@ -2603,7 +2610,7 @@ async function openReader(docId, page) {
   resetReaderPos(); reader.hidden = false; $('#spin').hidden = false;
   if (location.hash !== '#beri') { R.pushed = true; location.hash = 'beri'; }
   if (S.settings.hint) { S.settings.hint = false; saveMeta(); showHint(); }
-  updateChrome(); if (R.calm) { hideChrome(); if (toastEl) toastEl.hidden = true; } else showChrome(); R.calm = false;
+  updateChrome(); hideChrome(); if (toastEl) toastEl.hidden = true; // vidijo se samo note; vrstici pokaže dotik na sredino
   try { R.pdf = await getPdf(docId); }
   catch { toast('PDF ni več shranjen v napravi. Dodaj ga znova.'); closeReader(); S.tab = 'books'; render(); return; }
   if (!R.open || R.doc !== doc) return;
@@ -2789,7 +2796,7 @@ function hideChrome() { clearTimeout(R.quietT); reader.classList.add('quiet'); }
 function toggleChrome() { if (reader.classList.contains('quiet')) showChrome(); else hideChrome(); }
 function showHint() {
   const h = document.createElement('div'); h.className = 'hint';
-  h.innerHTML = '<div>‹ Nazaj</div><div>Meni<br><small>↑ potegni gor = naslednja pesem<br>↓ potegni dol = zapri</small></div><div>Naprej ›</div>';
+  h.innerHTML = '<div>‹ Nazaj</div><div>Meni<br><small>dotakni se sredine = gumbi<br>↑ potegni gor = naslednja pesem<br>↓ potegni dol = zapri</small></div><div>Naprej ›</div>';
   reader.append(h); setTimeout(() => h.remove(), 3200);
 }
 
@@ -3034,8 +3041,8 @@ $('#pen-clear').addEventListener('click', e => {
 
 /* --- bars --- */
 $('#r-back').addEventListener('click', closeReader);
-$('#r-plan-next').addEventListener('click', () => { R.calm = true; planStep(1); R.calm = false; });
-$('#r-plan-prev').addEventListener('click', () => { R.calm = true; planStep(-1); R.calm = false; });
+$('#r-plan-next').addEventListener('click', () => { planStep(1); });
+$('#r-plan-prev').addEventListener('click', () => { planStep(-1); });
 $('#r-prev').addEventListener('click', () => { prev(); showChrome(); });
 $('#r-next').addEventListener('click', () => { next(); showChrome(); });
 $('#r-slider').addEventListener('input', e => { $('#r-pg').innerHTML = `${e.target.value} <small>/ ${N()}</small>`; showChrome(); });

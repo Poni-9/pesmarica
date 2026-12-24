@@ -29,7 +29,8 @@ let setRev = '1', rev = 'r1', full = xml(['S', 'A', 'T', 'B']);
       if (p === '' ) return r.fulfill({ body: '{}' });
       return r.fulfill({ status: 404, body: '{}' });
     });
-    const page = await ctx.newPage(); page.on('pageerror', e => errors.push(e.message));
+    const page = await ctx.newPage(); page.on('pageerror', e => errors.push(e.message)); // vrstici z gumbi pokaže šele dotik na sredino strani
+    { const click = page.click.bind(page); page.click = async (sel, o) => { if (/^#r-/.test(sel) && await page.evaluate(() => { const r = document.querySelector('#reader'); return !!r && !r.hidden && r.classList.contains('quiet'); })) { await page.waitForSelector('#stage canvas'); await page.waitForTimeout(150); const v = page.viewportSize(); await page.mouse.click(v.width / 2, v.height * 0.45); await page.waitForTimeout(350); } return click(sel, o); }; }
     await page.goto(`http://localhost:${server.address().port}`);
     const notes = () => page.evaluate(() => new Promise(r => { const q = indexedDB.open('pesmarica', 2); q.onsuccess = () => { const g = q.result.transaction('meta').objectStore('meta').get('notes'); g.onsuccess = () => { r((g.result || {})['z:zr-test'] || null); q.result.close(); }; }; }));
     const waitNotes = async (ok) => { for (let i = 0; i < 80; i++) { const d = await notes(); if (d && ok(d)) return d; await page.waitForTimeout(250); } throw new Error('note niso prišle'); };
@@ -57,6 +58,7 @@ let setRev = '1', rev = 'r1', full = xml(['S', 'A', 'T', 'B']);
     const drag = async d => { await page.mouse.move(400, 400); await page.mouse.down(); await page.mouse.move(400 + d / 2, 400, { steps: 4 }); await page.mouse.move(400 + d, 400, { steps: 4 }); await page.mouse.up(); await page.waitForTimeout(700); };
     const sub = () => page.textContent('#r-sub');
     await page.click('[data-setplayat="0"]'); await page.waitForTimeout(700);
+    assert.ok(await page.evaluate(() => document.querySelector('#reader').classList.contains('quiet')), 'ob odprtju se vidijo samo note');
     await drag(-250); assert.ok((await sub()).includes('2/3'), 'poteg dela v vsakem nastopu');
     await page.evaluate(() => { location.hash = ''; }); await page.waitForTimeout(600); await page.reload(); await page.click('#tab-zbor');
     await page.click('[data-editset="polnocnica-test"]'); await page.click('[data-setplayat="0"]'); await page.waitForTimeout(700);
@@ -68,7 +70,6 @@ let setRev = '1', rev = 'r1', full = xml(['S', 'A', 'T', 'B']);
     await up(260); assert.ok((await sub()).includes('2/2'), 'na koncu ostane pri zadnji');
     await drag(250); assert.ok((await sub()).includes('1/2'));
     console.log('Checking player layout');
-    await page.mouse.click(400, 500); await page.waitForTimeout(400);
     await page.click('#r-play'); await page.waitForTimeout(600); await page.click('#pl-play'); await page.waitForTimeout(400);
     const boxes = await page.evaluate(() => { const b = q => document.querySelector(q).getBoundingClientRect(); return { stage: b('#stage').bottom, bar: b('#playerbar').top, h: b('#playerbar').height, bottom: b('#playerbar').bottom, vh: innerHeight }; });
     assert.ok(boxes.stage <= boxes.bar + 1 && boxes.h < 70 && Math.abs(boxes.bottom - boxes.vh) < 1, 'predvajalnik ne prekriva not ' + JSON.stringify(boxes));

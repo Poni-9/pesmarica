@@ -50,7 +50,8 @@ for (const score of manifest.scores) assert(valid(JSON.parse(asset(score.playbac
      return route.fulfill({status:404,body:'not found'});
    });
    await context.route(/https:\/\/(fonts|cdnjs)\./,r=>r.abort());
-   const page=await context.newPage();page.setDefaultTimeout(20000);page.on('pageerror',e=>{errors.push(e.message);console.error('Page error:',e.message);});
+   const page=await context.newPage();page.setDefaultTimeout(20000);page.on('pageerror',e=>{errors.push(e.message);console.error('Page error:',e.message);}); // vrstici z gumbi pokaže šele dotik na sredino strani
+    { const click = page.click.bind(page); page.click = async (sel, o) => { if (/^#r-/.test(sel) && await page.evaluate(() => { const r = document.querySelector('#reader'); return !!r && !r.hidden && r.classList.contains('quiet'); })) { await page.waitForSelector('#stage canvas'); await page.waitForTimeout(150); const v = page.viewportSize(); await page.mouse.click(v.width / 2, v.height * 0.45); await page.waitForTimeout(350); } return click(sel, o); }; }
    console.log('Checking empty collection');await page.goto(base);await page.click('#tab-piano');
    assert.match(await page.locator('#content').innerText(),/Poveži zbirko/);
    assert.equal(await page.locator('.piano-row').count(),0);
