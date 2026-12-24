@@ -63,6 +63,7 @@ assert.equal(fs.readdirSync(path.join(root, 'jazz/play')).length, total);
       await page.click(`[data-jazzplay="j:${s.id}"]`);
       await page.waitForFunction(() => document.querySelector('#spin').hidden && document.querySelectorAll('.pv canvas:not(.ink)').length > 0);
       assert.equal(await page.locator('#pl-title').innerText(), s.title);
+      await page.click('#pl-more');
       assert.deepEqual(await page.locator('[data-voice]:visible').allInnerTexts(), ['Melodija', 'Akordi', 'Bas']);
       assert.equal(await page.locator('#pl-play').getAttribute('aria-label'), 'Ustavi');
       assert.match(await page.locator('#pl-src').innerText(), /Jazz/);
