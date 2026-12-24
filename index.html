@@ -144,9 +144,6 @@ button { cursor: pointer; }
 #reader.inplan #r-plan-next { height: 58px; padding: 0 24px; font-size: 18px; background: var(--glass-gold); color: #1b1608; flex-shrink: 0; }
 #reader.inplan #r-plan-next:disabled { opacity: .45; }
 #reader.inplan #r-plan-prev { height: 58px; min-width: 52px; justify-content: center; font-size: 22px; }
-.upnext { position: absolute; left: 50%; transform: translateX(-50%); z-index: 7; max-width: calc(100% - 32px); box-sizing: border-box; padding: 14px 24px; border-radius: 16px; background: #14161b; color: #efeadf; font-size: 19px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
-.upnext[hidden] { display: none; }
-.upnext.ready { background: var(--glass-gold); color: #1b1608; }
 .songpick { display: flex; flex-direction: column; gap: 8px; }
 .songpick .sp { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 14px; padding: 8px 8px 8px 14px; }
 .songpick .sp .n { font-family: var(--f-display); color: var(--gold); font-weight: 600; font-size: 20px; min-width: 44px; font-variant-numeric: lining-nums tabular-nums; }
@@ -1598,20 +1595,13 @@ function edgeSong(dir) {
 function stepSong(e) {
   if (S.play && e.idx != null) S.play.idx = e.idx;
   strip.style.transition = 'none'; strip.style.transform = 'translate3d(0,0,0)';
+  R.calm = true; // na novi skladbi se vidijo samo note, brez vrstic
   if (!e.doc) { openSong(e.s); return; }
   stepBusy = true; R.focus = e.s;
   openReader(e.doc.id, e.page).finally(() => { stepBusy = false; });
 }
 // poteg navzgor: takoj naslednja skladba, s katerekoli strani
-let upEl = null;
-function upLabel(e, y) {
-  if (!upEl) { upEl = document.createElement('div'); upEl.className = 'upnext'; reader.append(upEl); }
-  const ready = y > stage.clientHeight * 0.1;
-  upEl.hidden = false; upEl.classList.toggle('ready', !!e && ready); upEl.style.bottom = (plH + 18) + 'px';
-  upEl.textContent = e ? `↑ ${e.s.title}` : 'To je zadnja skladba';
-}
 function upEnd(gg, dy) {
-  if (upEl) upEl.hidden = true;
   const v = -dy / Math.max(1, performance.now() - gg.t), go = gg.up.e && (-dy > stage.clientHeight * 0.1 || (v > 0.6 && -dy > 50));
   if (!go || stepBusy) { settle(); return; }
   strip.style.transition = 'transform 140ms ease-in'; strip.style.transform = `translate3d(0,${-stage.clientHeight}px,0)`;
@@ -2290,7 +2280,7 @@ async function zPoll() {
         const t = await (await gh(`contents/out/${d.id}/${i}.musicxml`, { raw: true })).text();
         try { const p = parseMusicXml(t); if (!data) data = p; else { const off = data.len; data.ev.push(...p.ev.map(e => [e[0] + off, e[1], e[2], e[3]])); data.len += p.len; data.voices = Math.max(data.voices, p.voices); } } catch {}
       }
-      if (data) { data.src = 'omr'; data.inst = 'piano'; S.notes['z:' + d.id] = data; if (!(d.omr || {}).re) toast(`Note pripravljene: ${d.name}`); d.omr = { state: 'done' }; }
+      if (data) { data.src = 'omr'; data.inst = 'piano'; S.notes['z:' + d.id] = data; if (!(d.omr || {}).re && !R.open) toast(`Note pripravljene: ${d.name}`); d.omr = { state: 'done' }; }
       else if (!S.notes['z:' + d.id]) d.omr = { state: 'err' };
       await saveDoc(d); changed = true;
     } catch {}
@@ -2613,7 +2603,7 @@ async function openReader(docId, page) {
   resetReaderPos(); reader.hidden = false; $('#spin').hidden = false;
   if (location.hash !== '#beri') { R.pushed = true; location.hash = 'beri'; }
   if (S.settings.hint) { S.settings.hint = false; saveMeta(); showHint(); }
-  updateChrome(); showChrome();
+  updateChrome(); if (R.calm) { hideChrome(); if (toastEl) toastEl.hidden = true; } else showChrome(); R.calm = false;
   try { R.pdf = await getPdf(docId); }
   catch { toast('PDF ni več shranjen v napravi. Dodaj ga znova.'); closeReader(); S.tab = 'books'; render(); return; }
   if (!R.open || R.doc !== doc) return;
@@ -2788,14 +2778,15 @@ function followPage(vs, s) {
   const cands = vs.length ? vs : s ? [s] : [];
   if (!cands.length || cands.some(x => x.key === PL.song.key)) return;
   const next = cands.find(x => notesFor(x)) || cands[0];
-  openPlayer(next);
+  const calm = reader.classList.contains('quiet'); openPlayer(next); if (calm) hideChrome();
   if (PL.data) { PL.pos = 0; plStart(0); }
 }
 function showChrome() {
   reader.classList.remove('quiet');
   clearTimeout(R.quietT); R.quietT = setTimeout(() => { if (!$('#modal-root').firstChild) reader.classList.add('quiet'); }, 3200);
 }
-function toggleChrome() { if (reader.classList.contains('quiet')) showChrome(); else { clearTimeout(R.quietT); reader.classList.add('quiet'); } }
+function hideChrome() { clearTimeout(R.quietT); reader.classList.add('quiet'); }
+function toggleChrome() { if (reader.classList.contains('quiet')) showChrome(); else hideChrome(); }
 function showHint() {
   const h = document.createElement('div'); h.className = 'hint';
   h.innerHTML = '<div>‹ Nazaj</div><div>Meni<br><small>↑ potegni gor = naslednja pesem<br>↓ potegni dol = zapri</small></div><div>Naprej ›</div>';
@@ -2823,7 +2814,7 @@ stage.addEventListener('pointermove', e => {
   if (!g.drag && !g.vd && !g.up && dy < -14 && -dy > Math.abs(dx) * 1.2) g.up = { e: siblingSong(1) };
   if (g.up) {
     const y = Math.max(0, -dy); strip.style.transition = 'none';
-    strip.style.transform = `translate3d(0,${-y * (g.up.e ? 0.6 : 0.15)}px,0)`; upLabel(g.up.e, y); return;
+    strip.style.transform = `translate3d(0,${-y * (g.up.e ? 0.6 : 0.15)}px,0)`; return;
   }
   if (g.vd) {
     const y = Math.max(0, dy);
@@ -2844,7 +2835,7 @@ function endGesture(e, cancel) {
   if (stroke && e.pointerId === stroke.id) { endStroke(); return; }
   if (!g || e.pointerId !== g.id) return;
   const gg = g; g = null;
-  if (cancel) { if (upEl) upEl.hidden = true; if (gg.vd) snapReaderBack(); else settle(); return; }
+  if (cancel) { if (gg.vd) snapReaderBack(); else settle(); return; }
   const dx = e.clientX - gg.x, dy = e.clientY - gg.y;
   if (gg.up) { upEnd(gg, dy); return; }
   if (gg.vd) {
@@ -3043,8 +3034,8 @@ $('#pen-clear').addEventListener('click', e => {
 
 /* --- bars --- */
 $('#r-back').addEventListener('click', closeReader);
-$('#r-plan-next').addEventListener('click', () => { planStep(1); showChrome(); });
-$('#r-plan-prev').addEventListener('click', () => { planStep(-1); showChrome(); });
+$('#r-plan-next').addEventListener('click', () => { R.calm = true; planStep(1); R.calm = false; });
+$('#r-plan-prev').addEventListener('click', () => { R.calm = true; planStep(-1); R.calm = false; });
 $('#r-prev').addEventListener('click', () => { prev(); showChrome(); });
 $('#r-next').addEventListener('click', () => { next(); showChrome(); });
 $('#r-slider').addEventListener('input', e => { $('#r-pg').innerHTML = `${e.target.value} <small>/ ${N()}</small>`; showChrome(); });
