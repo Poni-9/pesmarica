@@ -21,6 +21,7 @@ let rev = 'r1', full = xml(['S', 'A', 'T', 'B']);
     await ctx.route('https://api.github.com/**', r => {
       const p = new URL(r.request().url()).pathname.replace('/repos/T/zbor-note', '');
       if (p === '/contents/scores.json') return r.fulfill({ body: JSON.stringify([{ id: 'zr-test', title: 'Test zbor', comp: 'X', pages: 1, pdf: 'scores/zr-test.pdf', rev }]) });
+      if (p === '/contents/sets.json') return r.fulfill({ body: JSON.stringify([{ id: 'set-1', name: 'Testni nastop', date: '2026-12-24', items: ['z:zr-test#Uvod', 'z:zr-test#Darovanje', 'z:zr-test#Konec'] }]) });
       if (p === '/contents/scores/zr-test.pdf') return r.fulfill({ body: pdf });
       if (p === '/contents/out/zr-test') return r.fulfill({ body: JSON.stringify([{ name: '1.musicxml' }, { name: 'full.musicxml' }]) });
       if (p === '/contents/out/zr-test/full.musicxml') return r.fulfill({ body: full });
@@ -43,6 +44,13 @@ let rev = 'r1', full = xml(['S', 'A', 'T', 'B']);
     rev = 'r2'; full = full.replace('<step>G</step><octave>3</octave>', '<step>A</step><octave>3</octave>');
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
     await waitNotes(d => d.ev.some(e => e[2] === 57 && e[3] === 2));
+    console.log('Checking prebuilt set');
+    await page.click('#tab-zbor'); await page.click('[data-editset="set-1"]');
+    assert.deepEqual(await page.locator('.setlab').allTextContents(), ['Uvod', 'Darovanje', 'Konec']);
+    await page.click('[data-setplayat="0"]'); await page.waitForFunction(() => document.querySelector('#r-sub').textContent.startsWith('Uvod · 1/3'));
+    await page.click('#r-plan-next'); await page.waitForFunction(() => document.querySelector('#r-sub').textContent.startsWith('Darovanje · 2/3'));
+    await page.reload(); await page.click('#tab-zbor'); await page.waitForTimeout(2500);
+    assert.equal(await page.locator('[data-editset="set-1"]').count(), 1, 'nastop se ne podvoji');
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ passed: true, voices: d1.names, revision: true }));
   } finally { await browser.close(); server.close(); }

@@ -11,7 +11,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}body{margin:0}[hidden]{display:none!important}</style>
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}body{margin:0}[hidden]{display:none!important}.setlab{display:block;font-size:.78em;font-weight:600;opacity:.65}
+</style>
 <script>
 window.NOTNIK_WORKER = 'pdf.worker.min.js';
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
@@ -1230,7 +1231,10 @@ function sectionsHtml() {
 /* Izbor splošno znanih pesmi (ni statistika petja). Aplikacija ga dopolni s tem, kar sam največkrat odpreš ali daš v razpored. */
 const CLASSICS = new Set(['018','021','039','042','043','050','054','056','057','066','073','081','131','133','134','135','137','142','156','157','171','176','184','185','213','224','227','238','392','394','409','460','486','487','506','539','788']);
 const isPop = s => !!s.num && CLASSICS.has(s.num);
-const songByKey = k => S.songs.find(x => x.key === k);
+// v nastopih ima ključ lahko oznako dela maše: »z:id#Darovanje«
+const baseKey = k => String(k).split('#')[0];
+const keyLabel = k => String(k).split('#').slice(1).join('#');
+const songByKey = k => { const b = baseKey(k); return S.songs.find(x => x.key === b); };
 const secIdx = name => SECTIONS.findIndex(x => x[1] === name);
 const inSecs = (s, names) => { const i = secOf(s); return i >= 0 && names.includes(SECTIONS[i][1]); };
 function easter(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1; return new Date(y, mo - 1, da); }
@@ -1523,7 +1527,7 @@ function openPicker(pl, slotId, replace) {
 }
 function playSeq() {
   if (!S.play) return [];
-  if (S.play.kind === 'set') { const st = S.sets.find(x => x.id === S.play.id); return st ? st.items.filter(k => songByKey(k)).map((k, i) => ({ slot: { t: 'Nastop ' + (i + 1) + '.' }, key: k })) : []; }
+  if (S.play.kind === 'set') { const st = S.sets.find(x => x.id === S.play.id); return st ? st.items.filter(k => songByKey(k)).map((k, i) => ({ slot: { t: keyLabel(k) || 'Nastop ' + (i + 1) + '.' }, key: k })) : []; }
   const pl = S.plans.find(p => p.id === S.play.id); return pl ? planSeq(pl) : [];
 }
 function playSet(st, at = 0) {
@@ -1947,13 +1951,13 @@ function setsHtml() {
   return h + '</div>';
 }
 function setEditorHtml(st) {
-  const items = st.items.map(k => songByKey(k)).filter(Boolean);
+  const keys = st.items.filter(k => songByKey(k)), items = keys.map(songByKey);
   let h = `<button class="linkback" data-setback>‹ Nazaj na zbor</button>
   <div class="plan-head"><div class="fields"><input type="text" data-stname value="${esc(st.name)}" placeholder="Ime nastopa" aria-label="Ime nastopa"><input type="date" data-stdate value="${esc(st.date || '')}" aria-label="Datum nastopa"></div>
   <div class="plan-actions"><button class="btn primary" data-playset="${st.id}" ${items.length ? '' : 'disabled'}>Začni nastop ▸</button><button class="btn" data-setpdf ${items.length ? '' : 'disabled'}>Izvozi PDF</button><button class="btn danger" data-delset="${st.id}">Izbriši</button></div></div>
   <ol class="slots">`;
   items.forEach((s, i) => {
-    h += `<li class="slotrow setrow2"><h4>${i + 1}.</h4><div class="picks"><div class="pick"><button data-setplayat="${i}"><span class="n">${isZbor(s) ? '♪' : numLabel(s.num) || '·'}</span><span class="t">${esc(s.title)}</span></button>
+    h += `<li class="slotrow setrow2"><h4>${i + 1}.</h4><div class="picks"><div class="pick"><button data-setplayat="${i}"><span class="n">${isZbor(s) ? '♪' : numLabel(s.num) || '·'}</span><span class="t">${keyLabel(keys[i]) ? `<small class="setlab">${esc(keyLabel(keys[i]))}</small>` : ''}${esc(s.title)}</span></button>
       <button class="x" data-setmv="${i}|-1" aria-label="Višje" ${i ? '' : 'disabled'}>↑</button><button class="x" data-setmv="${i}|1" aria-label="Nižje" ${i < items.length - 1 ? '' : 'disabled'}>↓</button><button class="x" data-setrm="${i}" aria-label="Odstrani">×</button></div></div></li>`;
   });
   h += `<li class="slotrow"><h4></h4><div class="picks"><button class="addpick" data-setadd>+ Dodaj skladbo</button></div></li></ol>`;
@@ -2160,8 +2164,19 @@ async function zSync() {
       memFiles.set(doc.id, file); try { await DB.put('files', doc.id, file); } catch { storageFailed(); }
       S.docs.push(doc); await saveDoc(doc); n++;
     }
+    // pripravljeni nastopi (sets.json): dodaj enkrat; izbrisani se ne vračajo
+    let ns = 0;
+    const sr = await gh('contents/sets.json', { raw: true });
+    if (sr.ok) {
+      const seen = S.settings.zSets = S.settings.zSets || {};
+      for (const it of await sr.json()) {
+        if (!it || !it.id || !Array.isArray(it.items) || seen[it.id] || S.sets.some(x => x.id === it.id)) continue;
+        S.sets.push({ id: it.id, name: it.name || 'Nastop', date: it.date || '', items: it.items.map(String) }); seen[it.id] = it.rev || '1'; ns++;
+      }
+      if (ns) saveMeta();
+    }
     if (re) { await saveNotes(); toast(`Posodobljene note za zbor: ${re}`); }
-    if (n || re) { buildSongs(); render(); if (n) toast(`Prenesenih skladb za zbor: ${n}`); }
+    if (n || re || ns) { buildSongs(); render(); if (ns) toast('Dodan nov nastop v zavihku Zbor'); else if (n) toast(`Prenesenih skladb za zbor: ${n}`); }
   } catch {} finally { zSyncing = false; }
 }
 async function zPoll() {
@@ -2273,7 +2288,7 @@ function zMenu(d) {
       if (b.hasAttribute('data-del')) {
         if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Res izbriši?'; return; }
         for (let i = 1; i <= d.pages; i++) try { await DB.del('files', `zimg:${d.id}:${i}`); } catch {}
-        delete S.notes['z:' + d.id]; await saveNotes(); S.sets.forEach(st => { st.items = st.items.filter(k => k !== 'z:' + d.id); }); if (d.remote) S.settings.zDeleted = [...(S.settings.zDeleted || []), d.id]; saveMeta();
+        delete S.notes['z:' + d.id]; await saveNotes(); S.sets.forEach(st => { st.items = st.items.filter(k => baseKey(k) !== 'z:' + d.id); }); if (d.remote) S.settings.zDeleted = [...(S.settings.zDeleted || []), d.id]; saveMeta();
         close(); await removeDoc(d);
       }
     });
