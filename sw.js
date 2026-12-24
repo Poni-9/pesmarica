@@ -1,10 +1,10 @@
 // Pesmarica: service worker, da aplikacija deluje brez interneta.
-const CACHE = 'pesmarica-v30-poteg';
+const CACHE = 'pesmarica-v31-samo-note';
 const STATIC = 'pesmarica-static'; // pisave in knjižnice: ostanejo med posodobitvami
 const CORE = ['./', './index.html', './piano.js', './jazz.js', './manifest.webmanifest', './pdf.min.js', './pdf.worker.min.js', './pdf-lib.min.js', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== STATIC).map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -20,7 +20,7 @@ self.addEventListener('fetch', e => {
   // sicer bi njegova stran prepisala shranjeni index.html pesmarice.
   if (url.origin === location.origin && /\/(masa|kolo)\//.test(url.pathname)) return;
   if (req.mode === 'navigate') {
-    const net = fetch(req).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); } return r; });
+    const net = fetch(req.url, { cache: 'no-cache' }).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); } return r; });
     e.respondWith(timed(net, 3500).catch(() => caches.match('./index.html').then(hit => hit || net)));
     e.waitUntil(net.catch(() => {}));
     return;
