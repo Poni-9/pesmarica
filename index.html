@@ -151,7 +151,9 @@ button { cursor: pointer; }
 #reader.inplan .planbtn { display: inline-flex; }
 #reader.inplan #r-plan-next { height: 58px; padding: 0 24px; font-size: 18px; background: var(--glass-gold); color: #1b1608; flex-shrink: 0; }
 #reader.inplan #r-plan-next:disabled { opacity: .45; }
-#reader.inplan #r-plan-prev { height: 58px; min-width: 52px; justify-content: center; font-size: 22px; }
+#reader.inplan #r-plan-prev { height: 58px; padding: 0 18px; justify-content: center; font-size: 18px; flex-shrink: 0; }
+#reader.inplan #r-plan-prev:disabled { opacity: .45; }
+@media (max-width: 560px) { #reader.inplan #r-prev, #reader.inplan #r-next { display: none; } #reader.inplan #r-plan-next, #reader.inplan #r-plan-prev { padding: 0 12px; font-size: 16px; } }
 .songpick { display: flex; flex-direction: column; gap: 8px; }
 .songpick .sp { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 14px; padding: 8px 8px 8px 14px; }
 .songpick .sp .n { font-family: var(--f-display); color: var(--gold); font-weight: 600; font-size: 20px; min-width: 44px; font-variant-numeric: lining-nums tabular-nums; }
@@ -386,7 +388,7 @@ button { cursor: pointer; }
     <button class="ib" id="r-fs" aria-label="Cel zaslon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   </div>
   <div class="bar botbar">
-    <button class="planbtn" id="r-plan-prev" aria-label="Prejšnja pesem v razporedu">‹</button>
+    <button class="planbtn" id="r-plan-prev" aria-label="Prejšnja pesem v razporedu">‹ Prejšnja</button>
     <button class="ib" id="r-prev" aria-label="Prejšnja stran"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <input class="slider" id="r-slider" type="range" min="1" max="1" value="1" aria-label="Stran">
     <span class="pg" id="r-pg">1</span>
@@ -1558,6 +1560,9 @@ function playSet(st, at = 0) {
   S.play = { kind: 'set', id: st.id, idx: Math.min(at, n - 1) };
   const s = songByKey(playSeq()[S.play.idx].key); if (s) openSong(s);
 }
+// kje je nastop danes ostal: po izhodu lahko nadaljuješ pri isti skladbi
+const today = () => new Date().toDateString();
+function resumeAt(st, n) { const rs = S.settings.resume; return rs && rs.id === st.id && rs.day === today() && rs.idx > 0 && rs.idx < n ? rs.idx : 0; }
 function playPlan(pl, at = 0) {
   const seq = planSeq(pl); if (!seq.length) return;
   S.play = { kind: 'plan', id: pl.id, idx: Math.min(at, seq.length - 1) };
@@ -1607,11 +1612,11 @@ function stepSong(e) {
   stepBusy = true; R.focus = e.s;
   openReader(e.doc.id, e.page).finally(() => { stepBusy = false; });
 }
-// poteg navzgor: takoj naslednja skladba, s katerekoli strani
+// poteg navzgor: takoj naslednja skladba, navzdol: prejšnja; s katerekoli strani
 function upEnd(gg, dy) {
-  const v = -dy / Math.max(1, performance.now() - gg.t), go = gg.up.e && (-dy > stage.clientHeight * 0.1 || (v > 0.6 && -dy > 50));
-  if (!go || stepBusy) { settle(); return; }
-  strip.style.transition = 'transform 140ms ease-in'; strip.style.transform = `translate3d(0,${-stage.clientHeight}px,0)`;
+  const dir = gg.up.dir, m = -dy * dir, v = m / Math.max(1, performance.now() - gg.t), far = m > stage.clientHeight * 0.1 || (v > 0.6 && m > 50);
+  if (!gg.up.e || !far || stepBusy) { settle(); if (far && !gg.up.e && S.play) toast(dir < 0 ? 'To je prva skladba' : 'Konec'); return; }
+  strip.style.transition = 'transform 140ms ease-in'; strip.style.transform = `translate3d(0,${-dir * stage.clientHeight}px,0)`;
   stepBusy = true; setTimeout(() => { stepBusy = false; if (R.open) stepSong({ ...gg.up.e, page: gg.up.e.first }); }, 140);
 }
 function updatePlanBar() {
@@ -1623,6 +1628,8 @@ function updatePlanBar() {
   $('#r-plan-next').textContent = nx ? 'Naslednja ›' : 'Konec';
   $('#r-plan-next').disabled = !nx;
   $('#r-plan-prev').disabled = S.play.idx <= 0;
+  const rs = S.settings.resume;
+  if (S.play.kind === 'set' && !(rs && rs.id === S.play.id && rs.idx === S.play.idx && rs.day === today())) { S.settings.resume = { id: S.play.id, idx: S.play.idx, day: today() }; saveMeta(); }
   if (cur) $('#r-sub').textContent = `${cur.slot.t} · ${S.play.idx + 1}/${seq.length}` + ($('#r-sub').textContent ? ' · ' + $('#r-sub').textContent : '');
 }
 
@@ -2019,12 +2026,12 @@ function zborHtml() {
 /* ---------- nastopi ---------- */
 function setsHtml() {
   let h = `<div class="section-head"><h2>Nastopi${S.sets.length ? `<em>${S.sets.length}</em>` : ''}</h2><button class="btn" data-newset>${ICON_PLUS}Nov nastop</button></div>`;
-  if (!S.sets.length) return h + `<p class="hint-p">Nastop je seznam skladb po vrsti (tudi iz pesmarice). Na naslednjo greš s potegom navzgor ali z gumbom spodaj desno.</p>`;
+  if (!S.sets.length) return h + `<p class="hint-p">Nastop je seznam skladb po vrsti (tudi iz pesmarice). Na naslednjo greš s potegom navzgor, na prejšnjo s potegom navzdol; gumba sta tudi spodaj.</p>`;
   h += '<div class="plans">';
   for (const st of [...S.sets].sort((a, b) => (b.date || '').localeCompare(a.date || ''))) {
     const n = st.items.filter(k => songByKey(k)).length;
     h += `<div class="plan-card"><div class="pi"><b>${esc(st.name || 'Nastop')}</b><span>${fmtDate(st.date)}${st.date ? ' · ' : ''}${n} ${n === 1 ? 'skladba' : n === 2 ? 'skladbi' : n < 5 ? 'skladbe' : 'skladb'}</span></div>
-      <button class="btn" data-editset="${st.id}">Uredi</button><button class="btn primary" data-playset="${st.id}" ${n ? '' : 'disabled'}>Začni ▸</button></div>`;
+      <button class="btn" data-editset="${st.id}">Uredi</button><button class="btn primary" data-playset="${st.id}" data-at="${resumeAt(st, n)}" ${n ? '' : 'disabled'}>${resumeAt(st, n) ? `Nadaljuj ${resumeAt(st, n) + 1}/${n}` : 'Začni'} ▸</button></div>`;
   }
   return h + '</div>';
 }
@@ -2032,7 +2039,7 @@ function setEditorHtml(st) {
   const keys = st.items.filter(k => songByKey(k)), items = keys.map(songByKey);
   let h = `<button class="linkback" data-setback>‹ Nazaj na zbor</button>
   <div class="plan-head"><div class="fields"><input type="text" data-stname value="${esc(st.name)}" placeholder="Ime nastopa" aria-label="Ime nastopa"><input type="date" data-stdate value="${esc(st.date || '')}" aria-label="Datum nastopa"></div>
-  <div class="plan-actions"><button class="btn primary" data-playset="${st.id}" ${items.length ? '' : 'disabled'}>Začni nastop ▸</button><button class="btn" data-setpdf ${items.length ? '' : 'disabled'}>Izvozi PDF</button><button class="btn danger" data-delset="${st.id}">Izbriši</button></div></div>
+  <div class="plan-actions">${resumeAt(st, items.length) ? `<button class="btn primary" data-playset="${st.id}" data-at="${resumeAt(st, items.length)}">Nadaljuj ${resumeAt(st, items.length) + 1}/${items.length} ▸</button>` : ''}<button class="btn${resumeAt(st, items.length) ? '' : ' primary'}" data-playset="${st.id}" ${items.length ? '' : 'disabled'}>Začni ${resumeAt(st, items.length) ? 'od začetka' : 'nastop'} ▸</button><button class="btn" data-setpdf ${items.length ? '' : 'disabled'}>Izvozi PDF</button><button class="btn danger" data-delset="${st.id}">Izbriši</button></div></div>
   <ol class="slots">`;
   items.forEach((s, i) => {
     h += `<li class="slotrow setrow2"><h4>${i + 1}.</h4><div class="picks"><div class="pick"><button data-setplayat="${i}"><span class="n">${isZbor(s) ? '♪' : numLabel(s.num) || '·'}</span><span class="t">${keyLabel(keys[i]) ? `<small class="setlab">${esc(keyLabel(keys[i]))}</small>` : ''}${esc(s.title)}</span></button>
@@ -2502,7 +2509,7 @@ content.addEventListener('click', e => {
   if (b.dataset.editset) { S.setId = b.dataset.editset; render(); $('#scroll').scrollTop = 0; return; }
   if (b.hasAttribute('data-setback')) { S.setId = null; render(); return; }
   if (b.hasAttribute('data-setadd')) { const st = curSet(); if (st) openSetPicker(st); return; }
-  if (b.dataset.playset) { const st = S.sets.find(x => x.id === b.dataset.playset); if (st) playSet(st, 0); return; }
+  if (b.dataset.playset) { const st = S.sets.find(x => x.id === b.dataset.playset); if (st) playSet(st, +b.dataset.at || 0); return; }
   if (b.dataset.setplayat) { const st = curSet(); if (st) playSet(st, +b.dataset.setplayat); return; }
   if (b.dataset.setmv) { const st = curSet(); const [i, d] = b.dataset.setmv.split('|').map(Number); const it = st.items.filter(k => songByKey(k)); const j = i + d; if (j >= 0 && j < it.length) { [it[i], it[j]] = [it[j], it[i]]; st.items = it; saveMeta(); render(); } return; }
   if (b.dataset.setrm) { const st = curSet(); const it = st.items.filter(k => songByKey(k)); it.splice(+b.dataset.setrm, 1); st.items = it; saveMeta(); render(); return; }
@@ -2796,7 +2803,7 @@ function hideChrome() { clearTimeout(R.quietT); reader.classList.add('quiet'); }
 function toggleChrome() { if (reader.classList.contains('quiet')) showChrome(); else hideChrome(); }
 function showHint() {
   const h = document.createElement('div'); h.className = 'hint';
-  h.innerHTML = '<div>‹ Nazaj</div><div>Meni<br><small>dotakni se sredine = gumbi<br>↑ potegni gor = naslednja pesem<br>↓ potegni dol = zapri</small></div><div>Naprej ›</div>';
+  h.innerHTML = '<div>‹ Nazaj</div><div>Meni<br><small>dotakni se sredine = gumbi<br>↑ potegni gor = naslednja pesem<br>↓ potegni dol = prejšnja pesem</small></div><div>Naprej ›</div>';
   reader.append(h); setTimeout(() => h.remove(), 3200);
 }
 
@@ -2817,11 +2824,13 @@ stage.addEventListener('pointermove', e => {
   if (stroke && e.pointerId === stroke.id) { moveStroke(e); return; }
   if (!g || e.pointerId !== g.id) return;
   const dx = e.clientX - g.x, dy = e.clientY - g.y;
-  if (!g.drag && !g.vd && dy > 14 && dy > Math.abs(dx) * 1.2) g.vd = true;
-  if (!g.drag && !g.vd && !g.up && dy < -14 && -dy > Math.abs(dx) * 1.2) g.up = { e: siblingSong(1) };
+  if (!g.drag && !g.vd && !g.up && Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+    const dir = dy < 0 ? 1 : -1, e = siblingSong(dir);
+    if (dir < 0 && !e && !S.play) g.vd = true; else g.up = { e, dir }; // navzdol zapre le, če prejšnje skladbe ni in to ni nastop
+  }
   if (g.up) {
-    const y = Math.max(0, -dy); strip.style.transition = 'none';
-    strip.style.transform = `translate3d(0,${-y * (g.up.e ? 0.6 : 0.15)}px,0)`; return;
+    const y = Math.max(0, -dy * g.up.dir); strip.style.transition = 'none';
+    strip.style.transform = `translate3d(0,${-g.up.dir * y * (g.up.e ? 0.6 : 0.15)}px,0)`; return;
   }
   if (g.vd) {
     const y = Math.max(0, dy);
