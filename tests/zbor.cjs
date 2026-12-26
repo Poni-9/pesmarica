@@ -74,6 +74,9 @@ let setRev = '1', rev = 'r1', full = xml(['S', 'A', 'T', 'B']);
     await up(260); await page.click('#r-back'); await page.waitForTimeout(700);
     assert.equal(await page.locator('.plan-actions [data-playset]').count(), 2, 'nadaljuj in od začetka');
     await page.click('[data-playset][data-at="1"]'); await page.waitForTimeout(700); assert.ok((await sub()).includes('2/2'), 'nadaljuje, kjer je ostal');
+    await page.click('#r-plan-list'); assert.equal(await page.locator('.dropset [data-go]').count(), 2, 'seznam nastopa');
+    await page.click('.dropset [data-go="0"]'); await page.waitForTimeout(700); assert.ok((await sub()).includes('1/2'), 'skok s seznama');
+    await page.click('#r-plan-list'); await page.click('.dropset [data-go="1"]'); await page.waitForTimeout(700); assert.ok((await sub()).includes('2/2'));
     if (process.env.SHOT) { await page.click('#stage', { position: { x: 400, y: 400 } }); await page.waitForTimeout(300); await page.screenshot({ path: process.env.SHOT }); }
     await drag(250); assert.ok((await sub()).includes('1/2'));
     console.log('Checking player layout');
