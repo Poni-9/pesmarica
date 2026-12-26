@@ -68,6 +68,13 @@ let setRev = '1', rev = 'r1', full = xml(['S', 'A', 'T', 'B']);
     await up(260); assert.ok((await sub()).includes('2/2'), 'poteg navzgor odpre naslednjo skladbo');
     assert.ok(await page.evaluate(() => document.querySelector('#reader').classList.contains('quiet')), 'po potegu navzgor se vidijo samo note');
     await up(260); assert.ok((await sub()).includes('2/2'), 'na koncu ostane pri zadnji');
+    await up(-260); assert.ok((await sub()).includes('1/2'), 'poteg navzdol odpre prejšnjo skladbo');
+    await up(-260); assert.ok((await sub()).includes('1/2') && await page.evaluate(() => !document.querySelector('#reader').hidden), 'pri prvi skladbi poteg navzdol ne zapre not');
+    await up(260); await page.click('#r-plan-prev'); await page.waitForTimeout(700); assert.ok((await sub()).includes('1/2'), 'gumb Prejšnja');
+    await up(260); await page.click('#r-back'); await page.waitForTimeout(700);
+    assert.equal(await page.locator('.plan-actions [data-playset]').count(), 2, 'nadaljuj in od začetka');
+    await page.click('[data-playset][data-at="1"]'); await page.waitForTimeout(700); assert.ok((await sub()).includes('2/2'), 'nadaljuje, kjer je ostal');
+    if (process.env.SHOT) { await page.click('#stage', { position: { x: 400, y: 400 } }); await page.waitForTimeout(300); await page.screenshot({ path: process.env.SHOT }); }
     await drag(250); assert.ok((await sub()).includes('1/2'));
     console.log('Checking player layout');
     await page.click('#r-play'); await page.waitForTimeout(600); await page.click('#pl-play'); await page.waitForTimeout(400);
