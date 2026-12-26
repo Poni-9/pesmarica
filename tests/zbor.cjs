@@ -74,6 +74,14 @@ let setRev = '1', rev = 'r1', full = xml(['S', 'A', 'T', 'B']);
     await up(260); await page.click('#r-back'); await page.waitForTimeout(700);
     assert.equal(await page.locator('.plan-actions [data-playset]').count(), 2, 'nadaljuj in od začetka');
     await page.click('[data-playset][data-at="1"]'); await page.waitForTimeout(700); assert.ok((await sub()).includes('2/2'), 'nadaljuje, kjer je ostal');
+    { // z dvema prstoma navzdol: ven iz not
+      const cd = await page.context().newCDPSession(page), P = (y, n = 2) => [{ x: 300, y, id: 1 }, { x: 420, y, id: 2 }].slice(0, n), T = (type, touchPoints) => cd.send('Input.dispatchTouchEvent', { type, touchPoints });
+      const two = async d => { await T('touchStart', P(200, 1)); await T('touchStart', P(200)); for (let i = 1; i <= 8; i++) { await T('touchMove', P(200 + d * i / 8)); await page.waitForTimeout(25); } await page.waitForTimeout(60); await T('touchEnd', []); await page.waitForTimeout(900); };
+      const hidden = () => page.evaluate(() => document.querySelector('#reader').hidden);
+      await two(30); assert.ok(!await hidden() && (await sub()).includes('2/2'), 'kratek poteg z dvema prstoma ne zapre');
+      await two(350); assert.ok(await hidden(), 'poteg z dvema prstoma navzdol zapre note');
+      await page.click('[data-playset][data-at="1"]'); await page.waitForTimeout(700); assert.ok(!await hidden() && (await sub()).includes('2/2'), 'po izhodu nadaljuje');
+    }
     await page.click('#r-plan-list'); assert.equal(await page.locator('.dropset [data-go]').count(), 2, 'seznam nastopa');
     await page.click('.dropset [data-go="0"]'); await page.waitForTimeout(700); assert.ok((await sub()).includes('1/2'), 'skok s seznama');
     await page.click('#r-plan-list'); await page.click('.dropset [data-go="1"]'); await page.waitForTimeout(700); assert.ok((await sub()).includes('2/2'));
